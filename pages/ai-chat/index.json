@@ -1,7 +1,0 @@
-{
-  "navigationBarTitleText": "AI 助手",
-  "usingComponents": {
-    "message-bubble": "/components/message-bubble/index",
-    "empty-state": "/components/empty-state/index"
-  }
-}

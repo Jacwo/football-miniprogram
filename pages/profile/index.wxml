@@ -3,7 +3,7 @@
   <!-- 用户信息区域 -->
   <view class="user-section">
     <!-- 已登录 -->
-    <view class="user-info" wx:if="{{isLoggedIn && userInfo}}" bindtap="onEditProfile">
+    <view class="user-info" wx:if="{{(isLoggedIn || token) && userInfo}}" bindtap="onEditProfile">
       <image
         class="avatar"
         src="{{userInfo.avatar || '/images/icons/user-avatar.png'}}"
@@ -16,29 +16,16 @@
           <view class="rename-badge" wx:if="{{userInfo.hasRenamed === false}}">
             <text>✏️ 改名送3积分</text>
           </view>
-          <!-- VIP图标 -->
-          <view class="vip-badge" wx:if="{{userInfo.isVip}}" catchtap="onVipBadgeTap">
-            <view class="vip-diamond"></view>
-            <text class="vip-label">VIP</text>
-          </view>
-          <!-- 最高等级勋章 -->
-          <view class="top-medal-wrapper" wx:if="{{topMedal && !userInfo.isVip}}" catchtap="onTopMedalTap">
-            <view class="top-medal-item {{topMedal.colorClass}}">
-              <text class="top-medal-icon">{{topMedal.icon}}</text>
-            </view>
-            <view class="top-medal-tooltip">累计中奖{{topMedal.bonusDesc}}</view>
-          </view>
         </view>
         <text class="phone">{{userInfo.phone || ''}}</text>
-        <text class="vip-expire" wx:if="{{userInfo.isVip && vipExpireTimeStr}}">会员到期: {{vipExpireTimeStr}}</text>
       </view>
       <view class="edit-arrow">›</view>
     </view>
 
     <!-- 积分与签到卡片 -->
-    <view class="cards-row" wx:if="{{isLoggedIn && userInfo}}">
+    <view class="cards-row" wx:if="{{(isLoggedIn || token) && userInfo}}">
       <!-- 积分卡片 -->
-      <view class="points-card" bindtap="onPointDetail">
+      <view class="points-card">
         <view class="points-bg-decoration"></view>
         <view class="points-content">
           <view class="points-icon-wrapper">
@@ -49,7 +36,6 @@
             <text class="points-value">{{userInfo.point || 0}}</text>
           </view>
         </view>
-        <view class="points-arrow">›</view>
       </view>
 
       <!-- 签到卡片 -->
@@ -61,32 +47,15 @@
           </view>
           <view class="sign-info">
             <text class="sign-label">{{userInfo.signToday ? '今日已签到' : '每日签到'}}</text>
-            <text class="sign-reward">{{userInfo.signToday ? '明天再来' : (userInfo.isVip ? '+10积分' : '+1积分')}}</text>
+            <text class="sign-reward">{{userInfo.signToday ? '明天再来' : '+1积分'}}</text>
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 我的勋章入口 -->
-    <view class="medal-entry" wx:if="{{isLoggedIn && userInfo && medals.length > 0}}" bindtap="onOpenMedalPopup">
-      <view class="medal-entry-left">
-        <view class="medal-entry-icon">🏅</view>
-        <view class="medal-entry-info">
-          <text class="medal-entry-title">我的勋章</text>
-          <text class="medal-entry-desc">已获得 {{acquiredCount}} 枚勋章</text>
-        </view>
-      </view>
-      <!-- 已获得的勋章预览 -->
-      <view class="medal-entry-preview">
-        <view class="preview-medal {{item.colorClass}}" wx:for="{{acquiredMedals}}" wx:key="medalId" wx:if="{{index < 4}}">
-          <text>{{item.icon}}</text>
-        </view>
-      </view>
-      <view class="medal-entry-arrow">›</view>
-    </view>
 
     <!-- 任务中心 - 仅在有未完成任务时显示 -->
-    <view class="task-section" wx:if="{{isLoggedIn && userInfo && !userInfo.phone}}">
+    <view class="task-section" wx:if="{{(isLoggedIn || token) && userInfo && !userInfo.phone}}">
       <view class="task-header">
         <text class="task-title">任务中心</text>
         <text class="task-subtitle">完成任务领积分</text>
@@ -110,70 +79,8 @@
       </view>
     </view>
 
-    <!-- 龙虾 AI智能问答 -->
-    <view class="lobster-card" wx:if="{{isLoggedIn && userInfo && showAIChat}}" bindtap="onLobsterChat">
-      <view class="lobster-card-left">
-        <view class="lobster-icon-wrapper">
-          <text>🦞</text>
-        </view>
-        <view class="lobster-card-info">
-          <text class="lobster-card-title">龙虾 · AI智能问答</text>
-          <text class="lobster-card-desc">VIP限时免费，点击体验</text>
-        </view>
-      </view>
-      <view class="lobster-card-right">
-        <view class="lobster-tag">限时免费</view>
-        <text class="lobster-card-arrow">›</text>
-      </view>
-    </view>
-
-    <!-- 会员中心 -->
-    <view class="vip-entry-section" wx:if="{{isLoggedIn && userInfo && showVipButton}}">
-      <view class="vip-entry-card" bindtap="onVipCenter">
-        <view class="vip-entry-left">
-          <view class="vip-entry-icon-wrapper">
-            <view class="vip-entry-diamond"></view>
-          </view>
-          <view class="vip-entry-info">
-            <text class="vip-entry-title">{{userInfo.isVip ? '会员中心' : '升级为会员'}}</text>
-            <text class="vip-entry-desc">{{userInfo.isVip ? '管理会员权益' : '解锁全部最新AI分析'}}</text>
-          </view>
-        </view>
-        <view class="vip-entry-arrow">›</view>
-      </view>
-      <!-- 积分充值入口 -->
-      <view class="credits-entry-card" bindtap="onCredits">
-        <view class="credits-entry-left">
-          <view class="credits-icon-box">
-            <text class="credits-icon">💎</text>
-          </view>
-          <view class="credits-info">
-            <text class="credits-title">积分充值</text>
-            <text class="credits-desc">解锁AI分析</text>
-          </view>
-        </view>
-        <view class="credits-entry-arrow">›</view>
-      </view>
-    </view>
-
-    <!-- 拼团活动 -->
-    <view class="activity-section" wx:if="{{isLoggedIn && userInfo}}">
-      <view class="activity-card" bindtap="onActivityCenter">
-        <view class="activity-left">
-          <view class="activity-icon-wrapper">
-            <text class="activity-icon">🎉</text>
-          </view>
-          <view class="activity-info">
-            <text class="activity-title">拼团得积分</text>
-            <text class="activity-desc">邀请好友拼团，完成得积分</text>
-          </view>
-        </view>
-        <view class="activity-arrow">›</view>
-      </view>
-    </view>
-
     <!-- 未登录 -->
-    <view class="login-prompt" wx:else bindtap="onLogin">
+    <view class="login-prompt" wx:if="{{!(isLoggedIn || token) || !userInfo}}" bindtap="onLogin">
       <image class="avatar default" src="/images/icons/user-avatar.png" mode="aspectFill" />
       <view class="info">
         <text class="login-text">点击登录</text>
@@ -243,7 +150,7 @@
       <text class="menu-arrow">›</text>
     </view>
 
-    <view class="menu-item menu-item-logout" wx:if="{{isLoggedIn}}" bindtap="onLogout">
+    <view class="menu-item menu-item-logout" wx:if="{{isLoggedIn || token}}" bindtap="onLogout">
       <view class="menu-item-inner">
         <view class="menu-icon-box menu-icon-logout">🚪</view>
         <view class="menu-info">
@@ -343,65 +250,4 @@
     </view>
   </view>
 
-  <!-- 我的勋章弹窗 -->
-  <view class="medal-popup-mask" wx:if="{{showMedalPopup}}" catchtap="onCloseMedalPopup">
-    <view class="medal-popup-container" catchtap="preventTap">
-      <!-- 头部 -->
-      <view class="medal-popup-header">
-        <view class="medal-popup-close" catchtap="onCloseMedalPopup">
-          <text class="close-icon">×</text>
-        </view>
-        <view class="medal-popup-title-area">
-          <text class="medal-popup-title">🏅 我的勋章</text>
-        </view>
-        <!-- 统计信息 -->
-        <view class="medal-stats-row">
-          <view class="stat-badge">
-            <text class="stat-badge-num">{{medals.length}}</text>
-            <text class="stat-badge-label">全部</text>
-          </view>
-          <view class="stat-badge acquired">
-            <text class="stat-badge-num">{{acquiredCount}}</text>
-            <text class="stat-badge-label">已获得</text>
-          </view>
-          <view class="stat-badge worn">
-            <text class="stat-badge-num">{{wornMedals.length}}</text>
-            <text class="stat-badge-label">佩戴中</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- 勋章列表 -->
-      <scroll-view class="medal-popup-scroll" scroll-y enhanced show-scrollbar="{{false}}">
-        <view class="medal-grid-list">
-          <view
-            class="medal-grid-item {{item.isAcquired ? 'acquired' : 'locked'}}"
-            wx:for="{{medals}}"
-            wx:key="medalId"
-            bindtap="onMedalTap"
-            data-medal="{{item}}"
-          >
-            <!-- 勋章图标 -->
-            <view class="medal-icon-box {{item.colorClass}}">
-              <text class="medal-icon-text">{{item.icon}}</text>
-              <view class="medal-shine" wx:if="{{item.isAcquired}}"></view>
-            </view>
-
-            <!-- 状态标签 -->
-            <view class="medal-tag worn" wx:if="{{item.isWorn}}">佩戴中</view>
-            <view class="medal-tag lock" wx:elif="{{!item.isAcquired}}">🔒</view>
-
-            <!-- 勋章名称 -->
-            <text class="medal-name">{{item.medalName}}</text>
-            <text class="medal-desc">{{item.medalMeaning}}</text>
-          </view>
-        </view>
-
-        <!-- 底部提示 -->
-        <view class="medal-footer-tip">
-          <text>点击已解锁勋章查看详情</text>
-        </view>
-      </scroll-view>
-    </view>
-  </view>
 </view>

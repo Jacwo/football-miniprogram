@@ -22,20 +22,13 @@ Page({
       { value: "4", label: "进行中" },
       { value: "5", label: "已完成" },
     ],
-    // 足球计算器按钮位置
-    calculatorX: 500,
-    calculatorY: 120,
-    // 功能开关
-    showCalculator: false, // 足球计算器 & 龙虾AI共用此开关
     // 公告
     announcements: [],
   },
 
   onLoad() {
-    this.checkFeatures();
     this.loadMatches();
     this.loadAnnouncements();
-    this.checkVipStatus();
   },
 
   onShow() {
@@ -43,9 +36,6 @@ Page({
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selectedPath: "/pages/index/index" });
     }
-
-    // 检查VIP状态
-    this.checkVipStatus();
 
     // 如果从登录页返回，且有待分析的比赛
     const app = getApp();
@@ -169,25 +159,11 @@ Page({
     }
   },
 
-  // 跳转到AI分析页面
-  navigateToAnalysis(match) {
-    const matchInfo = encodeURIComponent(
-      JSON.stringify({
-        league: match.league,
-        homeTeam: match.homeTeam,
-        awayTeam: match.awayTeam,
-      }),
-    );
-
-    wx.navigateTo({
-      url: `/pages/ai-analysis/index?matchId=${match.id}&matchInfo=${matchInfo}`,
-    });
-  },
+  // AI 分析功能已下线
+  navigateToAnalysis() {},
 
   onPullDownRefresh() {
-    this.checkFeatures();
     this.loadMatches();
-    this.checkVipStatus();
     this.loadAnnouncements().finally(() => {
       wx.stopPullDownRefresh();
     });
@@ -220,22 +196,6 @@ Page({
     } catch (error) {
       console.error("加载公告失败:", error);
       this.setData({ announcements: [] });
-    }
-  },
-
-  // 检查功能开关
-  async checkFeatures() {
-    try {
-      const result = await matchApi.checkFeatures();
-      console.log(result);
-      const showCalculator = typeof result === 'object' && result !== null
-        ? !!result.showCalculator
-        : result === true;
-      this.setData({ showCalculator });
-    } catch (error) {
-      console.error("检查功能开关失败:", error);
-      // 失败时默认隐藏
-      this.setData({ showCalculator: false });
     }
   },
 
@@ -400,51 +360,6 @@ Page({
     });
   },
 
-  // 点击 AI 分析
-  onAnalyze(e) {
-    const match = e.detail && e.detail.match;
-    if (!match) {
-      console.error("AI分析: match 数据为空", e);
-      return;
-    }
-    const matchInfo = JSON.stringify({
-      league: match.league,
-      homeTeam: match.homeTeam,
-      awayTeam: match.awayTeam,
-    });
-    wx.navigateTo({
-      url: `/pages/ai-chat/index?matchId=${match.id}&matchInfo=${encodeURIComponent(matchInfo)}`,
-    });
-  },
-
-  // 跳转到足球计算器
-  onCalculator() {
-    // 检查登录状态，未登录则跳转登录页
-    if (!userStore.isLoggedIn()) {
-      wx.showToast({ title: "请先登录", icon: "none" });
-      wx.navigateTo({
-        url: "/pages/login/index",
-      });
-      return;
-    }
-    wx.navigateTo({
-      url: "/pages/calculator/index",
-    });
-  },
-
-  // 足球计算器按钮拖动
-  onCalculatorMove(e) {
-    // 记录最新位置，防止tap事件被误触
-    this._lastMoveTime = Date.now();
-  },
-
-  // 龙虾AI智能问答入口
-  onLobsterAI() {
-    wx.navigateTo({
-      url: "/pages/ai-chat/index",
-    });
-  },
-
   // 重试加载
   onRetry() {
     this.loadMatches();
@@ -574,24 +489,5 @@ Page({
       date: dateMap[key] || "",
       matches: groups[key].sort((a, b) => a.matchNum - b.matchNum),
     }));
-  },
-
-  // 检查VIP状态并刷新前端缓存
-  async checkVipStatus() {
-    const userInfo = userStore.getUserInfo();
-    if (!userStore.isLoggedIn() || !userInfo || !userInfo.id) return;
-    try {
-      const isVip = await userApi.checkVip(userInfo.id);
-      if (typeof isVip === 'boolean') {
-        userInfo.isVip = isVip;
-        wx.setStorageSync("userInfo", userInfo);
-        const app = getApp();
-        if (app && app.globalData) {
-          app.globalData.userInfo = userInfo;
-        }
-      }
-    } catch (error) {
-      console.error("检查VIP状态失败:", error);
-    }
   },
 });

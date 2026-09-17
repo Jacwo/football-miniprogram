@@ -59,10 +59,10 @@
         </view>
       </view>
 
-      <!-- AI 预测结果 -->
+      <!-- 预测结果 -->
       <view class="prediction-section" wx:if="{{record.aiResult || record.aiScore}}">
         <view class="prediction-row">
-          <text class="prediction-label">AI 预测结果</text>
+          <text class="prediction-label">预测结果</text>
           <text class="prediction-value">{{record.aiResult}}</text>
         </view>
         <view class="prediction-row" wx:if="{{record.aiScore}}">
@@ -93,7 +93,7 @@
     <!-- 分析内容 -->
     <view class="content-section">
       <view class="content-header">
-        <text class="content-title">{{activeTab === 'analysis' ? 'AI 赛前分析' : 'AI 赛后复盘'}}</text>
+        <text class="content-title">{{activeTab === 'analysis' ? '赛前分析' : '赛后复盘'}}</text>
       </view>
       <view class="content-body">
         <markdown-viewer
@@ -112,14 +112,6 @@
     </view>
 
     <!-- 底部占位 -->
-    <view class="bottom-placeholder"></view>
+  <view class="bottom-placeholder"></view>
   </scroll-view>
-
-  <!-- 底部操作栏 -->
-  <view class="action-bar safe-area-bottom" wx:if="{{record}}">
-    <view class="action-btn" bindtap="onCopy">
-      <text class="action-icon">📋</text>
-      <text class="action-text">复制</text>
-    </view>   
-  </view>
 </view>

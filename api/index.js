@@ -114,22 +114,11 @@ function request(options) {
 }
 
 /**
- * 处理未授权状态
+ * 处理未授权状态：仅清除本地登录态，不强制跳转登录页
+ * 用户可继续体验，需要登录的操作由各页面自行提示
  */
 function handleUnauthorized() {
   app.clearLoginState()
-
-  // 获取当前页面
-  const pages = getCurrentPages()
-  const currentPage = pages[pages.length - 1]
-  const currentRoute = currentPage ? currentPage.route : ''
-
-  // 非登录页才跳转
-  if (currentRoute !== 'pages/login/index') {
-    wx.navigateTo({
-      url: '/pages/login/index'
-    })
-  }
 }
 
 /**

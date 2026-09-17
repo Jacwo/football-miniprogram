@@ -3,8 +3,8 @@
   <!-- 用户协议 -->
   <view class="content" wx:if="{{type === 'user'}}">
     <view class="section">
-      <text class="title">AI足球智能体小程序用户协议</text>
-      <text class="paragraph">欢迎使用本AI足球智能体小程序（以下简称"本程序"）。本程序由足球分析助手运营团队（以下简称"我们"）提供。请您仔细阅读本用户协议（以下简称"本协议"），在确认充分理解并同意后使用本程序。如果您不同意本协议的任何条款，请立即停止使用本程序。</text>
+      <text class="title">足球小助手小程序用户协议</text>
+      <text class="paragraph">欢迎使用本足球小助手小程序（以下简称"本程序"）。本程序由足球分析助手运营团队（以下简称"我们"）提供。请您仔细阅读本用户协议（以下简称"本协议"），在确认充分理解并同意后使用本程序。如果您不同意本协议的任何条款，请立即停止使用本程序。</text>
     </view>
 
     <view class="section">
@@ -81,7 +81,7 @@
   <!-- 隐私政策 -->
   <view class="content" wx:else>
     <view class="section">
-      <text class="title">AI足球智能体小程序隐私政策</text>
+      <text class="title">足球小助手小程序隐私政策</text>
       <text class="paragraph">我们非常重视您的隐私保护。本隐私政策说明了我们在您使用本程序时如何收集、使用、存储和共享您的个人信息。请仔细阅读并了解本政策。</text>
       <text class="update-time">最近更新日期：2025-01-01</text>
     </view>

@@ -20,6 +20,11 @@ Page({
     }
   },
 
+  // 暂不登录，先体验
+  onSkip() {
+    this.navigateBack()
+  },
+
   // 切换登录方式
   onSwitchMode(e) {
     const mode = e.currentTarget.dataset.mode
@@ -131,6 +136,18 @@ Page({
       return
     }
 
+    // 二次确认：用户可拒绝登录
+    const confirmed = await new Promise((resolve) => {
+      wx.showModal({
+        title: '确认登录',
+        content: '是否使用该手机号登录？',
+        confirmText: '确认登录',
+        cancelText: '拒绝',
+        success: (res) => resolve(res.confirm)
+      })
+    })
+    if (!confirmed) return
+
     this.setData({ loading: true })
 
     try {
@@ -213,6 +230,18 @@ Page({
       })
       return
     }
+
+    // 二次确认：用户可拒绝登录
+    const confirmed = await new Promise((resolve) => {
+      wx.showModal({
+        title: '确认登录',
+        content: '将使用您的微信账号登录，是否继续？',
+        confirmText: '确认登录',
+        cancelText: '拒绝',
+        success: (res) => resolve(res.confirm)
+      })
+    })
+    if (!confirmed) return
 
     this.setData({ wxLoading: true })
 

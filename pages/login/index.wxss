@@ -300,3 +300,22 @@
   font-size: 24rpx;
   color: #ccc;
 }
+
+.skip-btn {
+  margin-top: 24rpx;
+  padding: 16rpx 32rpx;
+  display: inline-block;
+}
+
+.skip-text {
+  font-size: 28rpx;
+  color: #999;
+  letter-spacing: 2rpx;
+  border-bottom: 2rpx solid #ddd;
+  padding-bottom: 4rpx;
+}
+
+.skip-btn:active .skip-text {
+  color: #1677ff;
+  border-bottom-color: #1677ff;
+}

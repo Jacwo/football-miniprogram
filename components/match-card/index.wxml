@@ -1,8 +1,5 @@
 <!-- components/match-card/index.wxml -->
-<view class="match-card {{isVip ? 'vip-card' : ''}}">
-  <!-- VIP专属光效 -->
-  <view class="vip-glow" wx:if="{{isVip}}"></view>
-
+<view class="match-card">
   <!-- 顶部信息 -->
   <view class="card-header">
     <view class="header-left">
@@ -10,11 +7,6 @@
       <text class="league-tag" style="background-color: #{{leagueColorNormalized}}">{{match.league}}</text>
     </view>
     <view class="header-right">
-      <!-- VIP标识 -->
-      <view class="vip-tag" wx:if="{{isVip}}">
-        <view class="vip-tag-diamond"></view>
-        <text>VIP</text>
-      </view>
       <text class="match-time">{{formattedTime}}</text>
     </view>
   </view>
@@ -62,24 +54,12 @@
         <text class="tag-item" wx:for="{{match.homeTags}}" wx:key="index">{{item}}</text>
       </view>
       <!-- 球队建议 -->
-      <view class="advice-section" wx:if="{{isVip}}">
+      <view class="advice-section" wx:if="{{match.homeAdvice}}">
         <view class="advice-header">
           <text class="advice-label">球队建议</text>
         </view>
         <view class="advice-content">
-          <text class="advice-text">{{match.homeAdvice || '暂无建议'}}</text>
-        </view>
-      </view>
-      <view class="advice-section locked" wx:elif="{{match.homeAdvice}}">
-        <view class="advice-header">
-          <text class="advice-label">球队建议</text>
-          <view class="vip-required">
-            <view class="vip-lock-icon">🔒</view>
-            <text class="vip-hint">VIP可见</text>
-          </view>
-        </view>
-        <view class="advice-content blurred">
-          <text class="advice-text">{{match.homeAdvice || '暂无建议'}}</text>
+          <text class="advice-text">{{match.homeAdvice}}</text>
         </view>
       </view>
     </view>
@@ -96,83 +76,62 @@
         <text class="tag-item" wx:for="{{match.awayTags}}" wx:key="index">{{item}}</text>
       </view>
       <!-- 球队建议 -->
-      <view class="advice-section" wx:if="{{isVip}}">
+      <view class="advice-section" wx:if="{{match.awayAdvice}}">
         <view class="advice-header">
           <text class="advice-label">球队建议</text>
         </view>
         <view class="advice-content">
-          <text class="advice-text">{{match.awayAdvice || '暂无建议'}}</text>
-        </view>
-      </view>
-      <view class="advice-section locked" wx:elif="{{match.awayAdvice}}">
-        <view class="advice-header">
-          <text class="advice-label">球队建议</text>
-          <view class="vip-required">
-            <view class="vip-lock-icon">🔒</view>
-            <text class="vip-hint">VIP可见</text>
-          </view>
-        </view>
-        <view class="advice-content blurred">
-          <text class="advice-text">{{match.awayAdvice || '暂无建议'}}</text>
+          <text class="advice-text">{{match.awayAdvice}}</text>
         </view>
       </view>
     </view>
   </view>
 
-  <!-- AI分析 + 欧赔 (4列) - 已完成比赛不显示 -->
-  <view class="odds-row" wx:if="{{!isFinished}}">
-    <view class="odds-cell action-cell {{isVip ? 'vip-unlocked' : (isUnlocked ? 'unlocked' : 'locked')}}" catchtap="onAnalyze" wx:if="{{showAiAnalysis}}">
-      <view class="action-content">
-        <text class="action-tag {{isVip ? 'vip-tag-text' : ''}}">AI</text>
-        <text class="action-text">分析</text>
-        <!-- VIP用户显示VIP图标，非VIP未解锁显示锁 -->
-        <view class="vip-free-icon" wx:if="{{isVip}}">
-          <view class="mini-diamond"></view>
+  <!-- 分析(左侧跨行) + 赔率(右侧两行) - 未完成比赛 -->
+  <view class="odds-block" wx:if="{{!isFinished}}">
+    <view class="analyze-cell" catchtap="onTap">
+      <text class="analyze-text">分析</text>
+    </view>
+    <view class="odds-columns">
+      <!-- 欧赔 -->
+      <view class="odds-line">
+        <!-- 单场红框覆盖层（不干扰布局） -->
+        <view class="odds-single-overlay" wx:if="{{match.isSingleMatch}}">
+          <text class="single-odds-corner">单</text>
         </view>
-        <text class="lock-icon" wx:elif="{{!isUnlocked}}">🔒</text>
+        <view class="odds-cell">
+          <text class="odds-label">主胜</text>
+          <text class="odds-num">{{match.odds.home || '-'}}</text>
+        </view>
+        <view class="odds-cell">
+          <text class="odds-label">平局</text>
+          <text class="odds-num">{{match.odds.draw || '-'}}</text>
+        </view>
+        <view class="odds-cell">
+          <text class="odds-label">客胜</text>
+          <text class="odds-num">{{match.odds.away || '-'}}</text>
+        </view>
+      </view>
+      <!-- 让球赔率 -->
+      <view class="odds-line" wx:if="{{match.odds.goalLine}}">
+        <view class="odds-cell goalline">
+          <text class="goalline-label">让{{match.odds.goalLine}}</text>
+          <text class="odds-num">{{match.odds.hhome || '-'}}</text>
+        </view>
+        <view class="odds-cell">
+          <text class="odds-label">让平</text>
+          <text class="odds-num">{{match.odds.hdraw || '-'}}</text>
+        </view>
+        <view class="odds-cell">
+          <text class="odds-label">让客</text>
+          <text class="odds-num">{{match.odds.haway || '-'}}</text>
+        </view>
       </view>
     </view>
-    <!-- AI分析隐藏时的占位 -->
-    <view class="odds-cell action-cell-placeholder" wx:if="{{!showAiAnalysis}}"></view>
-    <view class="odds-cell">
-      <text class="odds-label">主胜</text>
-      <text class="odds-num">{{match.odds.home || '-'}}</text>
-    </view>
-    <view class="odds-cell">
-      <text class="odds-label">平局</text>
-      <text class="odds-num">{{match.odds.draw || '-'}}</text>
-    </view>
-    <view class="odds-cell">
-      <text class="odds-label">客胜</text>
-      <text class="odds-num">{{match.odds.away || '-'}}</text>
-    </view>
-    <!-- 单场红框覆盖层（不干扰布局） -->
-    <view class="odds-single-overlay" wx:if="{{match.isSingleMatch}}">
-      <text class="single-odds-corner">单</text>
-    </view>
   </view>
 
-  <!-- 查看详情 + 让球赔率 (4列) - 已完成比赛不显示 -->
-  <view class="odds-row handicap-row" wx:if="{{match.odds.goalLine && !isFinished}}">
-    <view class="odds-cell detail-cell" catchtap="onTap">
-      <text class="detail-text">分析</text>
-    </view>
-    <view class="odds-cell goalline">
-      <text class="goalline-label">让{{match.odds.goalLine}}</text>
-      <text class="odds-num">{{match.odds.hhome || '-'}}</text>
-    </view>
-    <view class="odds-cell">
-      <text class="odds-label">让平</text>
-      <text class="odds-num">{{match.odds.hdraw || '-'}}</text>
-    </view>
-    <view class="odds-cell">
-      <text class="odds-label">让客</text>
-      <text class="odds-num">{{match.odds.haway || '-'}}</text>
-    </view>
-  </view>
-
-  <!-- 无让球时的详情入口 - 已完成比赛显示分析按钮 -->
-  <view class="odds-row" wx:if="{{isFinished || !match.odds.goalLine}}">
+  <!-- 已完成比赛显示分析按钮 -->
+  <view class="odds-row" wx:if="{{isFinished}}">
     <view class="odds-cell detail-cell full" catchtap="onTap">
       <text class="detail-text">分析</text>
     </view>

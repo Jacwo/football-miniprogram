@@ -1,12 +1,8 @@
 // pages/analysis/index.js - 比赛分析页面
-const matchApi = require('../../api/match')
 const analysisApi = require('../../api/analysis')
-const userApi = require('../../api/user')
+const matchApi = require('../../api/match')
 const matchUtils = require('../../utils/match')
 const dateUtils = require('../../utils/date')
-const userStore = require('../../store/user')
-
-const app = getApp()
 
 Page({
   data: {
@@ -15,16 +11,16 @@ Page({
     loading: true,
     error: null,
 
-    // 标签页（全量定义，后续由 checkFeature 动态过滤）
+    // 标签页
     allTabs: [
       { key: 'recent', name: '战绩' },
       { key: 'table', name: '排名' },
       { key: 'history', name: '交锋' },
-      { key: 'information', name: '情报' },
       { key: 'xg', name: 'XG' },
-      { key: 'similar', name: '同赔' },
+      { key: 'similar', name: '同指' },
       { key: 'odds', name: '指数' },
-      { key: 'betfair', name: '必发' }
+      { key: 'betfair', name: '盈亏' },
+      { key: 'information', name: '情报' }
     ],
     tabs: [],
     activeTab: 'recent',
@@ -45,11 +41,8 @@ Page({
     bifaTrendGrouped: [],
     // 各标签页加载状态
     tabLoading: {},
-    // 情报解锁相关
-    informationUnlocked: false,
-    userPoints: 0,
-    // VIP状态
-    isVip: false
+    // 情报无需解锁，直接查看
+    informationUnlocked: true,
   },
 
   onLoad(options) {
@@ -57,92 +50,14 @@ Page({
     if (matchId) {
       this.setData({ matchId })
       this.loadMatchDetail(matchId)
-      this.checkFeatures()
-      this.loadUserPoints()
-      this.checkInformationUnlockStatus(matchId)
+      this.setData({ tabs: [...this.data.allTabs] })
+      this.loadTabData('recent')
     } else {
       this.setData({
         loading: false,
         error: '缺少比赛 ID'
       })
     }
-  },
-
-  onShow() {
-    // 页面显示时刷新积分
-    this.loadUserPoints()
-  },
-
-  // 加载用户积分和VIP状态
-  loadUserPoints() {
-    const userInfo = userStore.getUserInfo()
-    const isVip = userInfo && userInfo.isVip === true
-    this.setData({
-      userPoints: (userInfo && userInfo.point) || 0,
-      isVip: isVip,
-      // VIP用户默认解锁情报
-      informationUnlocked: isVip ? true : this.data.informationUnlocked
-    })
-  },
-
-  // 检查情报解锁状态
-  async checkInformationUnlockStatus(matchId) {
-    if (!userStore.isLoggedIn()) {
-      this.setData({ informationUnlocked: false, isVip: false })
-      return
-    }
-
-    const userInfo = userStore.getUserInfo()
-    if (!userInfo || !userInfo.id) {
-      this.setData({ informationUnlocked: false, isVip: false })
-      return
-    }
-
-    // VIP用户直接解锁
-    const isVip = userInfo.isVip === true
-    if (isVip) {
-      this.setData({ informationUnlocked: true, isVip: true })
-      return
-    }
-
-    try {
-      const result = await userApi.checkInformationUnlock(matchId, userInfo.id)
-      this.setData({
-        informationUnlocked: (result && result.unlocked) || result === true,
-        isVip: false
-      })
-    } catch (e) {
-      console.error('检查情报解锁状态失败:', e)
-      this.setData({ informationUnlocked: false, isVip: false })
-    }
-  },
-
-  // 检查功能开关，动态过滤 tabs（复用 /api/match/check/config 接口，与计算器共用配置）
-  async checkFeatures() {
-    try {
-      const result = await matchApi.checkFeatures()
-      // 接口返回 true/false，计算器和情报tab共用此开关
-      const showInformation = result === true
-      const allTabs = this.data.allTabs
-      const tabs = showInformation ? [...allTabs] : allTabs.filter(t => t.key !== 'information')
-
-      let activeTab = this.data.activeTab
-      if (!tabs.find(t => t.key === activeTab)) {
-        activeTab = tabs[0] ? tabs[0].key : ''
-      }
-
-      this.setData({ tabs })
-
-      if (activeTab !== this.data.activeTab) {
-        this.setData({ activeTab })
-        this.loadTabData(activeTab)
-      }
-    } catch (e) {
-      console.error('检查功能开关失败，默认展示全部 tabs:', e)
-      this.setData({ tabs: [...this.data.allTabs] })
-    }
-
-    this.loadTabData('recent')
   },
 
   // 加载比赛详情
@@ -377,126 +292,11 @@ Page({
     return matchUtils.getOddsChangeFlag(hf)
   },
 
-  // 点击比赛卡片，跳转到分析页面
-  onMatchTap(e) {
-    const { match } = e.currentTarget.dataset
-
-    if (!match) return
-
-    // 跳转到分析页面
-    wx.navigateTo({
-      url: `/pages/analysis/index?matchId=${match.sportteryMatchId}`
-    })
-  },
-
   // 重试
   onRetry() {
     const { matchId } = this.data
     if (matchId) {
       this.loadMatchDetail(matchId)
-    }
-  },
-
-  // 解锁情报
-  async onUnlockInformation() {
-    // 检查登录状态
-    if (!userStore.isLoggedIn()) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再解锁情报',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.navigateTo({ url: '/pages/login/index' })
-          }
-        }
-      })
-      return
-    }
-
-    const userInfo = userStore.getUserInfo()
-
-    // VIP用户直接解锁
-    if (userInfo && userInfo.isVip) {
-      this.setData({ informationUnlocked: true })
-      return
-    }
-
-    const userPoints = (userInfo && userInfo.point) || 0
-    const pointsNeeded = 1
-
-    // 检查积分是否充足
-    if (userPoints < pointsNeeded) {
-      wx.showModal({
-        title: '积分不足',
-        content: `解锁情报需要消耗 ${pointsNeeded} 积分，您当前积分为 ${userPoints}。\n\n开通会员可免费查看所有情报！`,
-        confirmText: '开通会员',
-        cancelText: '取消',
-        success: (res) => {
-          if (res.confirm) {
-            wx.navigateTo({ url: '/pages/vip/index' })
-          }
-        }
-      })
-      return
-    }
-
-    // 弹窗确认解锁
-    wx.showModal({
-      title: '解锁AI分析',
-      content: `本次分析将消耗${pointsNeeded}积分是否继续？\n提示：开通会员可查看所有情报`,
-      confirmText: '确认',
-      cancelText: '取消',
-      success: async (res) => {
-        if (res.confirm) {
-          await this.doUnlockInformation(userInfo.id, pointsNeeded)
-        }
-      }
-    })
-  },
-
-  // 执行解锁情报
-  async doUnlockInformation(userId, points) {
-    const { matchId } = this.data
-
-    try {
-      wx.showLoading({
-        title: `消耗${points}积分中...`,
-        mask: true
-      })
-
-      // 调用扣减积分接口
-      await userApi.deductPointForInformation(userId, points, matchId)
-
-      // 重新拉取用户信息更新积分
-      const latestUserInfo = await userApi.getUserInfoById(userId)
-      if (latestUserInfo) {
-        app.globalData.userInfo = latestUserInfo
-        wx.setStorageSync('userInfo', latestUserInfo)
-      }
-
-      wx.hideLoading()
-
-      // 更新本地状态
-      this.setData({
-        informationUnlocked: true,
-        userPoints: (latestUserInfo && latestUserInfo.point) || 0
-      })
-
-      // 显示成功提示
-      wx.showToast({
-        title: '解锁成功',
-        icon: 'success',
-        duration: 1500
-      })
-    } catch (e) {
-      wx.hideLoading()
-      console.error('解锁情报失败:', e)
-      wx.showToast({
-        title: '解锁失败，请重试',
-        icon: 'error',
-        duration: 2000
-      })
     }
   },
 
@@ -550,11 +350,4 @@ Page({
     })
     return Array.from(map.values())
   },
-
-  // 跳转到VIP页面
-  goToVip() {
-    wx.navigateTo({
-      url: '/pages/vip/index'
-    })
-  }
 })

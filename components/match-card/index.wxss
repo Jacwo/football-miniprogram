@@ -379,8 +379,8 @@
 .odds-single-overlay {
   position: absolute;
   top: 0;
-  left: 25%;
-  width: 75%;
+  left: 0;
+  width: 100%;
   height: 100%;
   border: 2rpx solid #c41d1d;
   border-radius: 8rpx;
@@ -426,9 +426,49 @@
   border-left: 1rpx solid #f0f0f0;
 }
 
+/* 分析 + 赔率合并布局 */
+.odds-block {
+  display: flex;
+  position: relative;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.analyze-cell {
+  width: 110rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e6f4ff, #d6e9ff);
+  border-right: 1rpx solid #f0f0f0;
+}
+
+.analyze-cell:active {
+  opacity: 0.85;
+}
+
+.analyze-text {
+  font-size: 26rpx;
+  color: #1677ff;
+  font-weight: 500;
+}
+
+.odds-columns {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.odds-line {
+  display: flex;
+  position: relative;
+}
+
+.odds-line + .odds-line {
+  border-top: 1rpx solid #f0f0f0;
+}
+
 /* AI分析按钮 */
 .odds-cell.action-cell {
-  background: linear-gradient(135deg, #667eea, #764ba2);
   flex-direction: row;
   gap: 6rpx;
   position: relative;

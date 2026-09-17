@@ -61,26 +61,6 @@ Page({
     this.setData({ activeTab: tab })
   },
 
-  // 复制内容
-  onCopy() {
-    const { record, activeTab } = this.data
-    if (!record) return
-
-    const content = activeTab === 'analysis' ? record.aiAnalysis : record.afterMatchAnalysis
-
-    if (!content) {
-      wx.showToast({ title: '暂无内容', icon: 'none' })
-      return
-    }
-
-    wx.setClipboardData({
-      data: content,
-      success: () => {
-        wx.showToast({ title: '已复制', icon: 'success' })
-      }
-    })
-  },
-
   // 分享
   onShare() {
     wx.showShareMenu({

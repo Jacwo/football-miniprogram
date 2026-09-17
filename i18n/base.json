@@ -1,11 +1,11 @@
 {
 	"ios": {
-		"name": "AI足球智能体"
+		"name": "足球小助手"
 	},
 	"android": {
-		"name": "AI足球智能体"
+		"name": "足球小助手"
 	},
 	"common": {
-		"name": "AI足球智能体"
+		"name": "足球小助手"
 	}
 }

@@ -166,7 +166,7 @@
   color: #1e293b;
 }
 
-/* AI 预测 */
+/* 预测 */
 .prediction-section {
   margin-top: 24rpx;
   padding: 20rpx;

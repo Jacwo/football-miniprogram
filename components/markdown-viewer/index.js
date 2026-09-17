@@ -52,41 +52,7 @@ Component({
       }
     },
 
-    // 复制代码块
-    copyCode(e) {
-      const index = e.currentTarget.dataset.index
-      const node = this.data.parsedNodes[index]
-
-      if (node && node.type === 'code') {
-        wx.setClipboardData({
-          data: node.content,
-          success: () => {
-            wx.showToast({
-              title: '已复制',
-              icon: 'success',
-              duration: 1500
-            })
-          }
-        })
-      }
-    },
-
     // 处理链接点击
-    onLinkTap(e) {
-      const url = e.currentTarget.dataset.url
-      if (url) {
-        // 复制链接
-        wx.setClipboardData({
-          data: url,
-          success: () => {
-            wx.showToast({
-              title: '链接已复制',
-              icon: 'success',
-              duration: 1500
-            })
-          }
-        })
-      }
-    }
+    onLinkTap() {}
   }
 })

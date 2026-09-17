@@ -3,8 +3,7 @@
   <!-- Logo 区域 -->
   <view class="logo-section">
     <image class="logo" src="/images/logo.png" mode="aspectFit" />
-    <text class="app-name">AI足球智能体</text>
-    <text class="app-desc">智能 AI 分析，助你决策</text>
+    <text class="app-name">足球小助手</text>
   </view>
 
   <!-- 登录表单 -->
@@ -93,5 +92,8 @@
   <!-- 底部提示 -->
   <view class="footer-section">
     <text class="footer-text">未注册用户登录后将自动创建账号</text>
+    <view class="skip-btn" bindtap="onSkip">
+      <text class="skip-text">暂不登录，先体验</text>
+    </view>
   </view>
 </view>

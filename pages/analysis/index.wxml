@@ -164,7 +164,7 @@
               </view>
             </view>
             <view class="match-list">
-              <view class="match-item" wx:for="{{recentData.home.matchList}}" wx:key="matchId" data-match="{{item}}" bindtap="onMatchTap">
+              <view class="match-item" wx:for="{{recentData.home.matchList}}" wx:key="matchId">
                 <view class="match-date">{{item.matchDate}}</view>
                 <view class="match-info">
                   <text class="match-team">{{item.homeTeamShortName}}</text>
@@ -203,7 +203,7 @@
               </view>
             </view>
             <view class="match-list">
-              <view class="match-item" wx:for="{{recentData.away.matchList}}" wx:key="matchId" data-match="{{item}}" bindtap="onMatchTap">
+              <view class="match-item" wx:for="{{recentData.away.matchList}}" wx:key="matchId">
                 <view class="match-date">{{item.matchDate}}</view>
                 <view class="match-info">
                   <text class="match-team">{{item.homeTeamShortName}}</text>
@@ -351,36 +351,15 @@
         </view>
         <view class="information-content" wx:else>
           <!-- 情报内容区域 -->
-          <view class="info-section {{isVip ? 'vip-section' : ''}}">
+          <view class="info-section">
             <view class="info-header">
               <text class="info-title">比赛情报</text>
-              <!-- VIP用户显示VIP标识 -->
-              <view class="vip-info-tag" wx:if="{{isVip}}">
-                <view class="vip-info-diamond"></view>
-                <text>VIP免费</text>
-              </view>
-              <text class="info-tag" wx:else>热门</text>
+              <text class="info-tag">热门</text>
             </view>
 
-            <!-- 蒙版遮罩层 - 未解锁时显示 -->
-            <view class="info-body {{!informationUnlocked ? 'masked' : ''}}">
+            <!-- 情报内容区域（免费直接查看） -->
+            <view class="info-body">
               <view class="info-text">{{informationData}}</view>
-
-              <!-- 蒙版覆盖层 -->
-              <view class="info-mask" wx:if="{{!informationUnlocked}}">
-                <view class="mask-content">
-                  <text class="mask-icon">🔒</text>
-                  <text class="mask-text">情报内容已隐藏</text>
-                  <view class="unlock-btn" bindtap="onUnlockInformation">
-                    <text class="unlock-btn-text">消耗1积分解锁</text>
-                  </view>
-                  <view class="vip-unlock-tip">
-                    <text>或</text>
-                    <text class="vip-link" bindtap="goToVip">开通会员免费查看</text>
-                  </view>
-                  <text class="mask-tip">当前积分: {{userPoints}}</text>
-                </view>
-              </view>
             </view>
           </view>
         </view>
@@ -418,7 +397,7 @@
           <text>加载中...</text>
         </view>
         <view class="empty-tip" wx:elif="{{bifaSummary.length === 0 && bifaDetail.length === 0 && bifaTrend.length === 0}}">
-          <text>暂无必发数据</text>
+          <text>暂无盈亏数据</text>
         </view>
         <view class="betfair-content" wx:else>
 
