@@ -24,6 +24,7 @@ Page({
     ],
     // 公告
     announcements: [],
+    showAnnouncement: false,
   },
 
   onLoad() {
@@ -35,6 +36,12 @@ Page({
     // 每次显示时刷新
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selectedPath: "/pages/index/index" });
+    }
+
+    // 每天首次进入首页弹出一次公告
+    if (this.data.announcements.length > 0 && this.shouldShowAnnouncement()) {
+      this.markAnnouncementShown();
+      this.setData({ showAnnouncement: true });
     }
 
     // 如果从登录页返回，且有待分析的比赛
@@ -174,29 +181,57 @@ Page({
     try {
       const res = await systemApi.getAnnouncements();
       // 兼容字符串和数组格式
+      let list = [];
       if (typeof res === 'string') {
-        // 字符串直接转成数组
-        const announcements = res.split('\n').filter(s => s.trim());
-        const list = announcements.map((text, index) => ({ id: index, content: text }));
-        // 单条公告复制一份用于无缝滚动
-        if (list.length === 1) {
-          list.push({ id: 1, content: list[0].content });
-        }
-        this.setData({ announcements: list });
+        // 字符串按行拆分成数组
+        list = res.split('\n').filter(s => s.trim()).map((text, index) => ({ id: index, content: text }));
       } else if (Array.isArray(res)) {
-        const list = res.map((text, index) => ({ id: index, content: String(text) }));
-        // 单条公告复制一份用于无缝滚动
-        if (list.length === 1) {
-          list.push({ id: 1, content: list[0].content });
+        list = res.map((text, index) => ({ id: index, content: String(text) }));
+      }
+      this.setData({ announcements: list });
+
+      // 首次进入首页，加载完成后弹出公告（每天仅首次）
+      if (
+        list.length > 0 &&
+        !this._announcementShown &&
+        this.shouldShowAnnouncement()
+      ) {
+        this._announcementShown = true;
+        this.markAnnouncementShown();
+
+        // 仅当用户当前仍停留在首页时才弹出，
+        // 避免加载期间已跳转分析页等，返回首页时突然弹出
+        const pages = getCurrentPages();
+        const isOnIndex =
+          pages.length > 0 &&
+          pages[pages.length - 1].route === "pages/index/index";
+        if (isOnIndex) {
+          this.setData({ showAnnouncement: true });
         }
-        this.setData({ announcements: list });
-      } else {
-        this.setData({ announcements: [] });
       }
     } catch (error) {
       console.error("加载公告失败:", error);
       this.setData({ announcements: [] });
     }
+  },
+
+  // 关闭公告弹窗
+  onCloseAnnouncement() {
+    this.setData({ showAnnouncement: false });
+  },
+
+  // 公告弹窗今天是否还未弹出过
+  shouldShowAnnouncement() {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return wx.getStorageSync("announcementPopupDate") !== today;
+  },
+
+  // 标记今天已弹出过公告弹窗
+  markAnnouncementShown() {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    wx.setStorageSync("announcementPopupDate", today);
   },
 
   // 加载比赛列表

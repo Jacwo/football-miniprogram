@@ -83,6 +83,15 @@ function checkInformationUnlock(matchId, userId) {
 }
 
 /**
+ * 解锁情报（看完激励视频广告后调用）
+ * @param {string} matchId 比赛ID
+ * @param {string} userId 用户ID
+ */
+function unlockInformation(matchId, userId) {
+  return post('/api/match/information/unlock', { matchId, userId }, { showLoading: false })
+}
+
+/**
  * 批量查询比赛解锁状态
  * @param {Array<string>} matchIds 比赛ID数组
  * @param {string} userId 用户ID
@@ -147,6 +156,15 @@ function updateUserName(userId, userName) {
   return post('/api/user/info/update/name', { userId, userName })
 }
 
+/**
+ * 增加用户积分（看广告任务奖励）
+ * @param {string} userId 用户ID
+ * @param {number} point 增加的积分数
+ */
+function addPoint(userId, point) {
+  return post('/api/user/point/add', { userId, point })
+}
+
 module.exports = {
   sendSms,
   login,
@@ -157,10 +175,12 @@ module.exports = {
   deductPoint,
   deductPointForInformation,
   checkInformationUnlock,
+  unlockInformation,
   batchCheckMatchUnlock,
   userSign,
   wxLogin,
   updateUserInfoWithPhone,
   getPointDetailList,
-  updateUserName
+  updateUserName,
+  addPoint
 }

@@ -1,0 +1,677 @@
+/* pages/reference/index.wxss - 比赛赔率参考页 */
+.page-container {
+  min-height: 100vh;
+  background: #f5f6fa;
+  padding: 20rpx 24rpx 40rpx;
+  box-sizing: border-box;
+}
+
+/* 加载中 */
+.loading-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 200rpx 0;
+}
+
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.loading-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #e0e0e0;
+  border-top-color: #1677ff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 26rpx;
+  color: #999;
+}
+
+/* 错误状态 */
+.error-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
+  padding: 200rpx 0;
+}
+
+.error-icon {
+  font-size: 80rpx;
+}
+
+.error-text {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.error-btn {
+  margin-top: 20rpx;
+  padding: 14rpx 60rpx;
+  background: linear-gradient(135deg, #1677ff, #4096ff);
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 500;
+  border-radius: 40rpx;
+}
+
+.error-btn:active {
+  opacity: 0.85;
+}
+
+/* 比赛头部 */
+.match-header {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.match-num {
+  font-size: 26rpx;
+  color: #1677ff;
+  font-weight: 600;
+}
+
+.league-tag {
+  font-size: 20rpx;
+  color: #fff;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-weight: 500;
+}
+
+.header-time {
+  margin-left: auto;
+  font-size: 24rpx;
+  color: #999;
+}
+
+.header-teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0 8rpx;
+}
+
+.header-team {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.header-team.home {
+  justify-content: flex-start;
+}
+
+.header-team.away {
+  justify-content: flex-end;
+}
+
+.header-teams .team-name {
+  font-size: 32rpx;
+  color: #222;
+  font-weight: 600;
+}
+
+.header-teams .team-rank {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.header-vs {
+  font-size: 24rpx;
+  color: #ccc;
+  font-weight: 500;
+  padding: 0 20rpx;
+}
+
+/* Tips 球队标签（原首页比赛卡片迁移） */
+.team-tip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 背景铺满整张卡片：向上抵消卡片 padding，去掉顶部白色留白 */
+  margin: -24rpx -24rpx 4rpx;
+  padding: 16rpx 24rpx;
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+  /* 顶部圆角与卡片一致，底部直角衔接卡片内容 */
+  border-radius: 16rpx 16rpx 0 0;
+  box-sizing: border-box;
+}
+
+.tip-label {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.tip-icon {
+  font-size: 24rpx;
+}
+
+.tip-text {
+  font-size: 26rpx;
+  color: #667eea;
+  font-weight: 600;
+}
+
+.tip-arrow {
+  font-size: 28rpx;
+  color: #667eea;
+  /* 离右侧留出一点间距 */
+  padding-right: 8rpx;
+  transition: transform 0.3s ease;
+  transform: rotate(90deg);
+}
+
+.tip-arrow.expanded {
+  transform: rotate(-90deg);
+}
+
+/* 展开的详情面板 */
+.team-detail-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.team-detail-panel.show {
+  max-height: 800rpx;
+}
+
+.team-detail-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #eef1f8;
+}
+
+.team-detail-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.detail-team-name {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 600;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.tag-item {
+  font-size: 22rpx;
+  color: #666;
+  background: #f8f9fc;
+  padding: 6rpx 14rpx;
+  border-radius: 20rpx;
+  border: 1rpx solid #e5e5e5;
+  white-space: nowrap;
+}
+
+.trend-badge {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+}
+
+.trend-badge.up {
+  background: rgba(82, 196, 26, 0.12);
+  color: #52c41a;
+}
+
+.trend-badge.down {
+  background: rgba(255, 77, 79, 0.12);
+  color: #ff4d4f;
+}
+
+.trend-badge.stable {
+  background: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+}
+
+.trend-icon {
+  font-size: 20rpx;
+  font-weight: bold;
+}
+
+.trend-text {
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.advice-section {
+  margin-top: 12rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid #e8ecf4;
+}
+
+.advice-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.advice-label {
+  font-size: 22rpx;
+  color: #1677ff;
+  font-weight: 600;
+}
+
+.advice-content {
+  background: #f8f9fc;
+  padding: 12rpx 16rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid #e5e5e5;
+}
+
+.advice-text {
+  font-size: 24rpx;
+  color: #333;
+  line-height: 1.6;
+}
+
+/* 玩法区块 */
+.odds-section {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title-bar {
+  width: 8rpx;
+  height: 28rpx;
+  background: linear-gradient(180deg, #1677ff, #4096ff);
+  border-radius: 4rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  color: #222;
+  font-weight: 600;
+}
+
+.section-update {
+  margin-left: auto;
+  font-size: 20rpx;
+  color: #bbb;
+}
+
+/* 赔率网格 */
+.odds-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.odds-grid.cols-3 .odds-item {
+  width: calc((100% - 24rpx) / 3);
+}
+
+.odds-grid.cols-4 .odds-item {
+  width: calc((100% - 36rpx) / 4);
+}
+
+.odds-grid.cols-5 .odds-item {
+  width: calc((100% - 48rpx) / 5);
+}
+
+.odds-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  background: #f8f9fc;
+  border: 1rpx solid #eef1f8;
+  border-radius: 10rpx;
+  padding: 16rpx 8rpx;
+  box-sizing: border-box;
+}
+
+.odds-item-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.odds-item-value {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 600;
+  font-family: -apple-system, 'Helvetica Neue', sans-serif;
+}
+
+/* 比分subgroup */
+.crs-subgroup {
+  margin-top: 12rpx;
+}
+
+.crs-subgroup:first-child {
+  margin-top: 0;
+}
+
+/* 高亮推荐 */
+.odds-item.odds-item-highlight {
+  background: linear-gradient(135deg, #fff7e6, #ffe7ba);
+  border: 2rpx solid #fa8c16;
+  box-shadow: 0 2rpx 8rpx rgba(250, 140, 22, 0.15);
+  position: relative;
+}
+
+.odds-item.odds-item-highlight::before {
+  content: '推荐';
+  position: absolute;
+  top: -2rpx;
+  right: -2rpx;
+  font-size: 18rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #fa8c16, #d46b08);
+  padding: 2rpx 8rpx;
+  border-radius: 0 8rpx 0 8rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.odds-item.odds-item-highlight .odds-item-label {
+  color: #d46b08;
+  font-weight: 600;
+}
+
+.odds-item.odds-item-highlight .odds-item-value {
+  color: #d46b08;
+  font-weight: 700;
+}
+
+/* 推荐解锁遮罩 */
+.lock-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 0 56rpx;
+  box-sizing: border-box;
+}
+
+.lock-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.55), rgba(22, 119, 255, 0.18));
+  backdrop-filter: blur(10rpx);
+}
+
+.lock-card {
+  position: relative;
+  width: 100%;
+  max-width: 620rpx;
+  background: #ffffff;
+  border-radius: 32rpx;
+  overflow: hidden;
+  box-shadow: 0 24rpx 60rpx rgba(15, 23, 42, 0.25);
+  animation: lock-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes lock-pop {
+  from { transform: scale(0.86) translateY(20rpx); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* 右上角关闭按钮（覆盖在 banner 之上） */
+.lock-close-btn {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1rpx solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(10rpx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.lock-close-btn-hover {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.lock-close-glyph {
+  font-size: 36rpx;
+  line-height: 1;
+  color: #ffffff;
+  font-weight: 300;
+}
+
+/* 顶部装饰条 */
+.lock-banner {
+  position: relative;
+  height: 180rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #fa8c16 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* 兜底圆角：部分 WebView 下 blur 子元素会逃逸父级圆角裁剪，导致左上角缺角 */
+  border-radius: 32rpx 32rpx 0 0;
+}
+
+.lock-banner-blur {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(20rpx);
+  opacity: 0.6;
+}
+
+.lock-banner-blur-2 {
+  width: 180rpx;
+  height: 180rpx;
+  background: rgba(250, 140, 22, 0.5);
+  bottom: -60rpx;
+  right: -40rpx;
+}
+
+.lock-banner-blur-3 {
+  width: 140rpx;
+  height: 140rpx;
+  background: rgba(118, 75, 162, 0.45);
+  top: 40rpx;
+  right: 60rpx;
+}
+
+/* 锁图标（双层光环） */
+.lock-icon-wrap {
+  position: relative;
+  width: 140rpx;
+  height: 140rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.lock-icon-ring {
+  position: absolute;
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2rpx solid rgba(255, 255, 255, 0.35);
+  animation: lock-ring-pulse 2.4s ease-out infinite;
+}
+
+.lock-icon-ring-2 {
+  animation-delay: 1.2s;
+}
+
+@keyframes lock-ring-pulse {
+  0%   { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.lock-icon-core {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff, #fff7e6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.15);
+}
+
+.lock-icon-glyph {
+  font-size: 48rpx;
+  line-height: 1;
+}
+
+/* PRO 徽章 */
+.lock-badge {
+  position: absolute;
+  top: 24rpx;
+  left: 24rpx;
+  padding: 6rpx 16rpx;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1rpx solid rgba(255, 255, 255, 0.4);
+  border-radius: 20rpx;
+  backdrop-filter: blur(10rpx);
+  z-index: 2;
+}
+
+.lock-badge-text {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2rpx;
+}
+
+/* 正文区 */
+.lock-body {
+  padding: 36rpx 40rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lock-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 1rpx;
+  margin-bottom: 36rpx;
+}
+
+/* 按钮组 */
+.lock-actions {
+  display: flex;
+  gap: 20rpx;
+  width: 100%;
+}
+
+.lock-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 12rpx;
+  border-radius: 20rpx;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+
+.lock-btn-hover {
+  transform: translateY(2rpx) scale(0.98);
+}
+
+.lock-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 6rpx;
+}
+
+.lock-btn-emoji {
+  font-size: 32rpx;
+  line-height: 1;
+}
+
+.lock-btn-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1rpx;
+}
+
+.lock-btn-sub {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.88);
+  letter-spacing: 0.5rpx;
+}
+
+.lock-btn-ad {
+  background: linear-gradient(135deg, #fa8c16, #d46b08);
+  box-shadow: 0 8rpx 20rpx rgba(250, 140, 22, 0.32);
+}
+
+.lock-btn-point {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 8rpx 20rpx rgba(99, 102, 241, 0.32);
+}
+
+.lock-btn-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}

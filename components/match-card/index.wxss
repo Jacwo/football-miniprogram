@@ -185,191 +185,6 @@
   font-weight: 700;
 }
 
-/* Tips提示条 */
-.team-tip-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12rpx 20rpx;
-  background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
-  border-top: 1rpx solid #e8ecf4;
-}
-
-.tip-label {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.tip-icon {
-  font-size: 24rpx;
-}
-
-.tip-text {
-  font-size: 24rpx;
-  color: #667eea;
-  font-weight: 500;
-}
-
-.tip-arrow {
-  font-size: 28rpx;
-  color: #667eea;
-  transition: transform 0.3s ease;
-  transform: rotate(90deg);
-}
-
-.tip-arrow.expanded {
-  transform: rotate(-90deg);
-}
-
-/* 展开的详情面板 */
-.team-detail-panel {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease;
-  background: #fafbff;
-}
-
-.team-detail-panel.show {
-  max-height: 800rpx;
-}
-
-.team-detail-item {
-  padding: 16rpx 20rpx;
-  border-bottom: 1rpx solid #eef1f8;
-}
-
-.team-detail-item:last-child {
-  border-bottom: none;
-}
-
-.detail-header {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 10rpx;
-}
-
-.detail-team-name {
-  font-size: 26rpx;
-  color: #333;
-  font-weight: 600;
-}
-
-.detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10rpx;
-}
-
-.tag-item {
-  font-size: 22rpx;
-  color: #666;
-  background: #fff;
-  padding: 6rpx 14rpx;
-  border-radius: 20rpx;
-  border: 1rpx solid #e5e5e5;
-  white-space: nowrap;
-}
-
-.trend-badge {
-  display: flex;
-  align-items: center;
-  gap: 4rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 20rpx;
-  font-size: 22rpx;
-}
-
-.trend-badge.up {
-  background: rgba(82, 196, 26, 0.12);
-  color: #52c41a;
-}
-
-.trend-badge.down {
-  background: rgba(255, 77, 79, 0.12);
-  color: #ff4d4f;
-}
-
-.trend-badge.stable {
-  background: rgba(102, 126, 234, 0.1);
-  color: #667eea;
-}
-
-.trend-icon {
-  font-size: 20rpx;
-  font-weight: bold;
-}
-
-.trend-text {
-  font-size: 22rpx;
-  font-weight: 500;
-}
-
-/* 球队建议样式 */
-.advice-section {
-  margin-top: 12rpx;
-  padding-top: 12rpx;
-  border-top: 1rpx solid #e8ecf4;
-}
-
-.advice-section.locked {
-  opacity: 0.8;
-}
-
-.advice-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8rpx;
-}
-
-.advice-label {
-  font-size: 22rpx;
-  color: #667eea;
-  font-weight: 600;
-}
-
-.vip-required {
-  display: flex;
-  align-items: center;
-  gap: 4rpx;
-  background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
-  padding: 3rpx 10rpx;
-  border-radius: 10rpx;
-}
-
-.vip-lock-icon {
-  font-size: 18rpx;
-}
-
-.vip-hint {
-  font-size: 18rpx;
-  color: #fff;
-  font-weight: 500;
-}
-
-.advice-content {
-  background: #fff;
-  padding: 12rpx 16rpx;
-  border-radius: 8rpx;
-  border: 1rpx solid #e5e5e5;
-}
-
-.advice-content.blurred {
-  position: relative;
-  filter: blur(4rpx);
-  opacity: 0.6;
-  user-select: none;
-  pointer-events: none;
-}
-
-.advice-text {
-  font-size: 24rpx;
-  color: #333;
-  line-height: 1.6;
-}
-
 /* AI分析隐藏时的占位 */
 .odds-cell.action-cell-placeholder {
   background: #f5f5f5;
@@ -436,20 +251,45 @@
 .analyze-cell {
   width: 110rpx;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #e6f4ff, #d6e9ff);
+  flex-direction: column;
   border-right: 1rpx solid #f0f0f0;
 }
 
-.analyze-cell:active {
+.analyze-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60rpx;
+}
+
+.analyze-btn + .analyze-btn {
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.analyze-btn.reference {
+  background: linear-gradient(135deg, #fff7e6, #ffedd5);
+}
+
+.analyze-btn.analysis {
+  background: linear-gradient(135deg, #e6f4ff, #d6e9ff);
+}
+
+.analyze-btn:active {
   opacity: 0.85;
 }
 
-.analyze-text {
+.analyze-btn-text {
   font-size: 26rpx;
-  color: #1677ff;
   font-weight: 500;
+}
+
+.reference-text {
+  color: #fa8c16;
+}
+
+.analysis-text {
+  color: #1677ff;
 }
 
 .odds-columns {
@@ -610,6 +450,11 @@
 
 .odds-cell.detail-cell.full {
   flex: 1;
+}
+
+/* 参考按钮（已完成比赛行） */
+.odds-cell.detail-cell.reference-cell {
+  background: linear-gradient(135deg, #ffa940, #fa8c16);
 }
 
 .detail-text {

@@ -54,15 +54,31 @@
     </view>
 
 
-    <!-- 任务中心 - 仅在有未完成任务时显示 -->
-    <view class="task-section" wx:if="{{(isLoggedIn || token) && userInfo && !userInfo.phone}}">
+    <!-- 任务中心 -->
+    <view class="task-section" wx:if="{{(isLoggedIn || token) && userInfo}}">
       <view class="task-header">
         <text class="task-title">任务中心</text>
         <text class="task-subtitle">完成任务领积分</text>
       </view>
       <view class="task-list">
+        <!-- 看广告得积分任务 -->
+        <view class="task-item" bindtap="onWatchAdTask">
+          <view class="task-left">
+            <view class="task-icon-wrapper">
+              <text class="task-icon">📺</text>
+            </view>
+            <view class="task-info">
+              <text class="task-name">看广告得积分</text>
+              <text class="task-desc">观看视频广告，轻松赚积分</text>
+            </view>
+          </view>
+          <view class="task-right">
+            <text class="task-reward">+3积分</text>
+          </view>
+        </view>
+
         <!-- 完善手机号任务 - 仅未绑定时显示 -->
-        <view class="task-item" bindtap="onBindPhone">
+        <view class="task-item" wx:if="{{!userInfo.phone}}" bindtap="onBindPhone">
           <view class="task-left">
             <view class="task-icon-wrapper">
               <text class="task-icon">📱</text>

@@ -58,10 +58,18 @@
 
     </view>
 
-    <!-- 标签页导航 -->
-    <view class="tabs-nav">
+    <!-- 标签页导航（可横向滚动，点击后自动滚到选中项） -->
+    <scroll-view
+      class="tabs-nav"
+      scroll-x
+      enhanced
+      show-scrollbar="{{false}}"
+      scroll-with-animation
+      scroll-into-view="tab-{{activeTab}}"
+    >
       <view
         class="tab-item {{activeTab === item.key ? 'active' : ''}}"
+        id="tab-{{item.key}}"
         wx:for="{{tabs}}"
         wx:key="key"
         data-key="{{item.key}}"
@@ -69,7 +77,7 @@
       >
         <text class="tab-text">{{item.name}}</text>
       </view>
-    </view>
+    </scroll-view>
 
     <!-- 标签页内容 -->
     <view class="tabs-content">
@@ -242,6 +250,65 @@
         </view>
       </view>
 
+      <!-- 球队历史（按主队/客队查询） -->
+      <view class="tab-panel" wx:elif="{{activeTab === 'teamHistory'}}">
+        <view class="loading-tip" wx:if="{{tabLoading.teamHistory}}">
+          <view class="loading-spinner small"></view>
+          <text>加载中...</text>
+        </view>
+        <view class="empty-tip" wx:elif="{{teamHistoryData.length === 0}}">
+          <text>暂无历史比赛数据</text>
+        </view>
+        <view class="team-history-content" wx:else>
+          <!-- 主/客队切换 -->
+          <view class="table-type-switcher">
+            <view class="type-btn {{teamHistorySide === 'home' ? 'active' : ''}}" bindtap="onTeamHistorySideChange" data-side="home">
+              <text>{{match.homeTeam}}</text>
+            </view>
+            <view class="type-btn {{teamHistorySide === 'away' ? 'active' : ''}}" bindtap="onTeamHistorySideChange" data-side="away">
+              <text>{{match.awayTeam}}</text>
+            </view>
+          </view>
+
+          <!-- 历史比赛列表 -->
+          <view class="team-history-list">
+            <view class="team-history-item" wx:for="{{teamHistoryData}}" wx:key="index">
+              <view class="th-item-date">{{item._matchDate}}</view>
+              <view class="th-item-teams">
+                <text class="th-team">{{item.homeTeam}}</text>
+                <text class="th-vs">VS</text>
+                <text class="th-team right">{{item.awayTeam}}</text>
+              </view>
+              <!-- 赛果 & 预测 -->
+              <view class="th-item-result">
+                <view class="th-result-tag {{item._result}}">
+                  <text class="th-result-label">赛果</text>
+                  <text class="th-result-val">{{item.matchResult || '-'}}</text>
+                </view>
+                <view class="th-result-tag predict {{item._pick}}">
+                  <text class="th-result-label">预测</text>
+                  <text class="th-result-val">{{item._pickText || '-'}}</text>
+                </view>
+              </view>
+              <view class="th-item-odds">
+                <view class="th-odd">
+                  <text class="th-odd-label {{item._pick === 'home' ? 'picked' : ''}}">主胜</text>
+                  <text class="th-odd-val {{item._pick === 'home' ? 'picked' : ''}}">{{item.homeWin || '-'}}</text>
+                </view>
+                <view class="th-odd">
+                  <text class="th-odd-label {{item._pick === 'draw' ? 'picked' : ''}}">平局</text>
+                  <text class="th-odd-val {{item._pick === 'draw' ? 'picked' : ''}}">{{item.draw || '-'}}</text>
+                </view>
+                <view class="th-odd">
+                  <text class="th-odd-label {{item._pick === 'away' ? 'picked' : ''}}">客胜</text>
+                  <text class="th-odd-val {{item._pick === 'away' ? 'picked' : ''}}">{{item.awayWin || '-'}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
       <!-- xG 数据 -->
       <view class="tab-panel" wx:elif="{{activeTab === 'xg'}}">
         <view class="loading-tip" wx:if="{{tabLoading.xg}}">
@@ -346,6 +413,15 @@
           <view class="loading-spinner small"></view>
           <text>加载中...</text>
         </view>
+        <!-- 未解锁：观看广告 / 积分解锁 -->
+        <view class="info-unlock" wx:elif="{{!informationUnlocked}}">
+          <view class="info-unlock-card">
+            <text class="info-unlock-title">比赛情报</text>
+            <text class="info-unlock-desc">观看一段短视频广告即可免费解锁，\n或消耗 {{1}} 积分直接解锁</text>
+            <button class="info-unlock-btn primary" bindtap="onWatchAdUnlock">看广告免费解锁</button>
+            <button class="info-unlock-btn secondary" bindtap="onUnlockWithPoints">消耗 1 积分解锁</button>
+          </view>
+        </view>
         <view class="empty-tip" wx:elif="{{!informationData }}">
           <text>暂无情报数据</text>
         </view>
@@ -357,7 +433,7 @@
               <text class="info-tag">热门</text>
             </view>
 
-            <!-- 情报内容区域（免费直接查看） -->
+            <!-- 情报内容区域（已通过观看广告解锁） -->
             <view class="info-body">
               <view class="info-text">{{informationData}}</view>
             </view>

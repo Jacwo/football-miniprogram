@@ -63,7 +63,12 @@ Page({
         };
       });
 
-      this.setData({ results: processedResults, loading: false });
+      this.setData({
+        results: processedResults,
+        loading: false,
+        // 第一条默认展开
+        expandedId: processedResults.length ? processedResults[0].matchId : null,
+      });
     } catch (error) {
       console.error("加载赛果失败:", error);
       this.setData({ loading: false, error: "加载失败，请重试" });

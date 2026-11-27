@@ -16,17 +16,12 @@ Component({
       type: Boolean,
       value: true,
     },
-    showAiAnalysis: {
-      type: Boolean,
-      value: true,
-    },
   },
 
   data: {
     formattedTime: "",
     statusInfo: null,
     isUnlocked: false, // 是否已解锁
-    showTip: false, // 是否展开Tips
     isFinished: false, // 是否已完成
     leagueColorNormalized: "667eea", // 归一化后的联赛颜色（不含#）
   },
@@ -68,17 +63,53 @@ Component({
       });
     },
 
+    // 点击"参考"按钮，跳转该场比赛的所有赔率页面（需登录）
+    onReferenceTap() {
+      const match = this.properties.match;
+      if (!match || !match.id) return;
+
+      // 登录态校验：globalData + storage 双重兜底
+      const app = getApp();
+      let isLoggedIn = app && app.globalData && app.globalData.isLoggedIn;
+      if (!isLoggedIn) {
+        try {
+          isLoggedIn = !!wx.getStorageSync("token");
+          // storage 有 token 但 globalData 未恢复（启动竞态），顺手补上
+          if (isLoggedIn && app && app.globalData) {
+            app.globalData.token = wx.getStorageSync("token");
+            app.globalData.isLoggedIn = true;
+          }
+        } catch (e) {}
+      }
+
+      if (!isLoggedIn) {
+        wx.showModal({
+          title: "需要登录",
+          content: "查看参考内容需要先登录，是否前往登录？",
+          confirmText: "去登录",
+          cancelText: "取消",
+          success: (res) => {
+            if (res.confirm) {
+              wx.navigateTo({
+                url: "/pages/login/index",
+              });
+            }
+          },
+        });
+        return;
+      }
+
+      wx.navigateTo({
+        url: `/pages/reference/index?matchId=${match.id}`,
+      });
+    },
+
     formatOdds(odds) {
       return matchUtils.formatOdds(odds);
     },
 
     formatGoalLine(goalLine) {
       return matchUtils.formatGoalLine(goalLine);
-    },
-
-    // 切换Tips展开/收起
-    onToggleTip() {
-      this.setData({ showTip: !this.data.showTip });
     },
   },
 });

@@ -1,0 +1,176 @@
+<!-- pages/reference/index.wxml - 比赛赔率参考页 -->
+<view class="page-container">
+
+  <!-- 加载中 -->
+  <view class="loading-wrapper" wx:if="{{loading}}">
+    <view class="loading-content">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
+    </view>
+  </view>
+
+  <!-- 加载失败 -->
+  <view class="error-wrapper" wx:elif="{{error}}">
+    <text class="error-icon">⚽</text>
+    <text class="error-text">{{error}}</text>
+    <view class="error-btn" bindtap="onRetry">重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 比赛头部信息 -->
+    <view class="match-header">
+      <view class="header-top">
+        <text class="match-num">{{match.matchNumStr}}</text>
+        <view class="league-tag" style="background-color: #{{match.leagueColor}}">
+          <text>{{match.league}}</text>
+        </view>
+        <text class="header-time">{{match.matchDate}} {{match.matchTime}}</text>
+      </view>
+      <view class="header-teams">
+        <view class="header-team home">
+          <text class="team-name">{{match.homeTeam}}</text>
+          <text class="team-rank" wx:if="{{match.homeRank}}">[{{match.homeRank}}]</text>
+        </view>
+        <text class="header-vs">VS</text>
+        <view class="header-team away">
+          <text class="team-name">{{match.awayTeam}}</text>
+          <text class="team-rank" wx:if="{{match.awayRank}}">[{{match.awayRank}}]</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tips 球队标签（原首页比赛卡片迁移，可展开/收起） -->
+    <view class="odds-section" wx:if="{{teamTips && teamTips.hasTips}}">
+      <!-- 提示条：点击展开/收起 -->
+      <view class="team-tip-bar" catchtap="onToggleTeamTips">
+        <view class="tip-label">
+          <text class="tip-icon">💡</text>
+          <text class="tip-text">Tips 球队标签</text>
+        </view>
+        <text class="tip-arrow {{teamTipsOpen ? 'expanded' : ''}}">›</text>
+      </view>
+
+      <!-- 展开的详情面板 -->
+      <view class="team-detail-panel {{teamTipsOpen ? 'show' : ''}}">
+      <!-- 主队 -->
+      <view class="team-detail-item">
+        <view class="detail-header">
+          <text class="detail-team-name">{{teamTips.home.team}}</text>
+          <view class="trend-badge {{teamTips.home.formTrend === '上升' ? 'up' : (teamTips.home.formTrend === '下降' ? 'down' : 'stable')}}" wx:if="{{teamTips.home.formTrend}}">
+            <text class="trend-icon">{{teamTips.home.formTrend === '上升' ? '↑' : (teamTips.home.formTrend === '下降' ? '↓' : '→')}}</text>
+            <text class="trend-text">{{teamTips.home.formTrend}}</text>
+          </view>
+        </view>
+        <view class="detail-tags" wx:if="{{teamTips.home.tags.length}}">
+          <text class="tag-item" wx:for="{{teamTips.home.tags}}" wx:key="index">{{item}}</text>
+        </view>
+        <view class="advice-section" wx:if="{{teamTips.home.advice}}">
+          <view class="advice-header">
+            <text class="advice-label">球队建议</text>
+          </view>
+          <view class="advice-content">
+            <text class="advice-text">{{teamTips.home.advice}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 客队 -->
+      <view class="team-detail-item">
+        <view class="detail-header">
+          <text class="detail-team-name">{{teamTips.away.team}}</text>
+          <view class="trend-badge {{teamTips.away.formTrend === '上升' ? 'up' : (teamTips.away.formTrend === '下降' ? 'down' : 'stable')}}" wx:if="{{teamTips.away.formTrend}}">
+            <text class="trend-icon">{{teamTips.away.formTrend === '上升' ? '↑' : (teamTips.away.formTrend === '下降' ? '↓' : '→')}}</text>
+            <text class="trend-text">{{teamTips.away.formTrend}}</text>
+          </view>
+        </view>
+        <view class="detail-tags" wx:if="{{teamTips.away.tags.length}}">
+          <text class="tag-item" wx:for="{{teamTips.away.tags}}" wx:key="index">{{item}}</text>
+        </view>
+        <view class="advice-section" wx:if="{{teamTips.away.advice}}">
+          <view class="advice-header">
+            <text class="advice-label">球队建议</text>
+          </view>
+          <view class="advice-content">
+            <text class="advice-text">{{teamTips.away.advice}}</text>
+          </view>
+        </view>
+      </view>
+      </view>
+    </view>
+
+    <!-- 各玩法赔率 -->
+    <view class="odds-section" wx:for="{{sections}}" wx:key="title" wx:for-item="section">
+      <view class="section-header">
+        <view class="section-title-bar"></view>
+        <text class="section-title">{{section.title}}</text>
+        <text class="section-update" wx:if="{{section.updateTime}}">{{section.updateTime}}</text>
+      </view>
+      <block wx:if="{{section.groups}}">
+        <view class="crs-subgroup" wx:for="{{section.groups}}" wx:for-item="grp" wx:key="label">
+          <view class="odds-grid cols-5">
+            <view class="odds-item {{item.highlight ? 'odds-item-highlight' : ''}}" wx:for="{{grp.items}}" wx:key="label" wx:for-item="item">
+              <text class="odds-item-label">{{item.label}}</text>
+              <text class="odds-item-value">{{item.value}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+      <view class="odds-grid cols-{{section.cols}}" wx:else>
+        <view class="odds-item {{item.highlight ? 'odds-item-highlight' : ''}}" wx:for="{{section.items}}" wx:key="label" wx:for-item="item">
+          <text class="odds-item-label">{{item.label}}</text>
+          <text class="odds-item-value">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 推荐解锁遮罩：覆盖在所有玩法之上 -->
+    <view class="lock-mask" wx:if="{{locked}}" catchtouchmove="preventTouchMove">
+      <view class="lock-backdrop" bindtap="onCloseMask"></view>
+      <view class="lock-card">
+        <!-- 右上角关闭按钮 -->
+        <view class="lock-close-btn" hover-class="lock-close-btn-hover" catchtap="onCloseMask">
+          <text class="lock-close-glyph">×</text>
+        </view>
+
+        <!-- 顶部装饰渐变 -->
+        <view class="lock-banner">
+          <view class="lock-banner-blur lock-banner-blur-2"></view>
+          <view class="lock-banner-blur lock-banner-blur-3"></view>
+          <view class="lock-icon-wrap">
+            <view class="lock-icon-ring"></view>
+            <view class="lock-icon-ring lock-icon-ring-2"></view>
+            <view class="lock-icon-core">
+              <text class="lock-icon-glyph">🔒</text>
+            </view>
+          </view>
+          <view class="lock-badge">
+            <text class="lock-badge-text">PRO</text>
+          </view>
+        </view>
+
+        <!-- 文案区 -->
+        <view class="lock-body">
+          <text class="lock-title">解锁本场精选推荐</text>
+
+          <!-- 解锁按钮组 -->
+          <view class="lock-actions">
+            <view class="lock-btn lock-btn-ad {{unlockLoading ? 'lock-btn-disabled' : ''}}" hover-class="lock-btn-hover" bindtap="onUnlockByAd">
+              <view class="lock-btn-row">
+                <text class="lock-btn-emoji">📺</text>
+                <text class="lock-btn-title">看广告</text>
+              </view>
+              <text class="lock-btn-sub">免费 · 看完即解锁</text>
+            </view>
+            <view class="lock-btn lock-btn-point {{unlockLoading ? 'lock-btn-disabled' : ''}}" hover-class="lock-btn-hover" bindtap="onUnlockByPoints">
+              <view class="lock-btn-row">
+                <text class="lock-btn-emoji">💎</text>
+                <text class="lock-btn-title">{{unlockPoint}} 积分</text>
+              </view>
+              <text class="lock-btn-sub">立即解锁</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

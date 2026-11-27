@@ -81,6 +81,14 @@ function getBifaTrend(matchId) {
   return post(`/api/bifa/trend/latest/${matchId}`, {}, { showLoading: false })
 }
 
+/**
+ * 获取球队历史比赛数据（按主队或客队查询）
+ * @param {Object} params { homeTeam: 队名 } 或 { awayTeam: 队名 }
+ */
+function getTeamHistory(params = {}) {
+  return get('/api/analysis/teams', params, { showLoading: false })
+}
+
 module.exports = {
   getHistoryData,
   getXgData,
@@ -91,5 +99,6 @@ module.exports = {
   getRecentMatches,
   getBifaSummary,
   getBifaDetail,
-  getBifaTrend
+  getBifaTrend,
+  getTeamHistory
 }

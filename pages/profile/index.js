@@ -2,6 +2,12 @@
 const userStore = require("../../store/user");
 const userApi = require("../../api/user");
 
+// 看广告任务奖励积分数
+const AD_POINT_REWARD = 3;
+
+// 任务中心激励视频广告单元 ID
+const TASK_REWARDED_AD_UNIT_ID = "adunit-7fe2ae08a21c06e8";
+
 Page({
   data: {
     userInfo: null,
@@ -51,6 +57,86 @@ Page({
 
   onLoad() {
     // 不在这里调用 updateUserState，避免与 onShow 重复调用
+    this.initTaskRewardedAd();
+  },
+
+  // 初始化看广告任务的激励视频广告
+  // 注意：wx.createRewardedVideoAd 对同一 adUnitId 返回全局单例，
+  // onClose 是累加式监听，只能绑定一次，否则会重复回调
+  initTaskRewardedAd() {
+    if (!wx.createRewardedVideoAd) return;
+    if (this.taskVideoAd) return;
+
+    this.taskVideoAd = wx.createRewardedVideoAd({
+      adUnitId: TASK_REWARDED_AD_UNIT_ID,
+    });
+
+    this.taskVideoAd.onLoad(() => {});
+    this.taskVideoAd.onError((err) => {
+      console.error("激励视频广告加载失败", err);
+    });
+    this.taskVideoAd.onClose((res) => {
+      if (res && res.isEnded) {
+        // 完整观看广告，发放积分
+        this.rewardAdPoints();
+      } else {
+        wx.showToast({
+          title: "需要完整观看广告才能获得积分",
+          icon: "none",
+        });
+      }
+    });
+  },
+
+  // 点击"看广告得积分"任务
+  onWatchAdTask() {
+    const { isLoggedIn, userInfo } = this.data;
+
+    if (!isLoggedIn || !userInfo || !userInfo.id) {
+      wx.showToast({ title: "请先登录", icon: "none" });
+      return;
+    }
+
+    if (!this.taskVideoAd) {
+      wx.showToast({ title: "当前环境不支持广告", icon: "none" });
+      return;
+    }
+
+    this.taskVideoAd.show().catch(() => {
+      // 失败重试：先 load 再 show
+      this.taskVideoAd
+        .load()
+        .then(() => this.taskVideoAd.show())
+        .catch((err) => {
+          console.error("激励视频广告显示失败", err);
+          wx.showToast({ title: "广告加载失败，请稍后重试", icon: "none" });
+        });
+    });
+  },
+
+  // 广告观看完成，调用积分发放接口
+  async rewardAdPoints() {
+    const { userInfo } = this.data;
+    if (!userInfo || !userInfo.id) return;
+
+    try {
+      await userApi.addPoint(userInfo.id, AD_POINT_REWARD);
+      wx.showToast({
+        title: `获得${AD_POINT_REWARD}积分`,
+        icon: "success",
+        duration: 2000,
+      });
+      // 刷新用户信息（积分）
+      setTimeout(() => {
+        this.updateUserState();
+      }, 1500);
+    } catch (e) {
+      console.error("积分发放失败:", e);
+      wx.showToast({
+        title: (e && e.message) || "积分发放失败",
+        icon: "none",
+      });
+    }
   },
 
   onShow() {
@@ -531,6 +617,11 @@ Page({
     if (this._bindCountdownTimer) {
       clearInterval(this._bindCountdownTimer);
     }
+    // 销毁广告实例，避免跨 Page 残留导致 show() 失败
+    try {
+      this.taskVideoAd && this.taskVideoAd.destroy();
+    } catch (e) {}
+    this.taskVideoAd = null;
   },
 
   // 格式化到期时间

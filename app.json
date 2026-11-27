@@ -5,6 +5,7 @@
     "pages/login/index",
     "pages/history-detail/index",
     "pages/analysis/index",
+    "pages/reference/index",
     "pages/profile/index",
     "pages/agreement/index"
   ],

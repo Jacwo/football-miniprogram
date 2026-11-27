@@ -46,9 +46,11 @@ function getMatchesByLeague(leagueId) {
 
 /**
  * 获取计算器比赛数据
+ * @param {Object} params 查询参数
+ * @param {string|number} params.matchId 指定比赛ID（可选）
  */
-function getCalculatorMatches() {
-  return get('/api/match/calculator')
+function getCalculatorMatches(params = {}) {
+  return get('/api/match/calculator', params)
 }
 
 /**
@@ -165,6 +167,22 @@ function formatDate(date) {
 }
 
 /**
+ * 查询用户是否已解锁过该场比赛的 AI 推荐
+ * @param {Object} data { userId, matchId }
+ */
+function checkAiUnlock(data) {
+  return post('/api/match/check/ai/unlock', { ...data, _t: Date.now() }, { showLoading: false })
+}
+
+/**
+ * 解锁 AI 推荐
+ * @param {Object} data { userId, matchId, unlockType } unlockType: 1=积分 2=广告
+ */
+function aiUnlock(data) {
+  return post('/api/match/ai/unlock', { ...data, _t: Date.now() }, { showLoading: false })
+}
+
+/**
  * 上报中奖统计数据
  * @param {Object} data 统计数据
  * @param {string|number} data.userId 用户ID
@@ -193,5 +211,7 @@ module.exports = {
   getDragonAnalysis,
   getTableData,
   checkFeatures,
-  saveBonusStats
+  saveBonusStats,
+  checkAiUnlock,
+  aiUnlock
 }

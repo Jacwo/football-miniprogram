@@ -30,67 +30,15 @@
     </view>
   </view>
 
-  <!-- Tips提示 -->
-  <view class="team-tip-bar" wx:if="{{showAiAnalysis && ((match.homeTags && match.homeTags.length) || (match.awayTags && match.awayTags.length) || match.homeFormTrend || match.awayFormTrend)}}" catchtap="onToggleTip">
-    <view class="tip-label">
-      <text class="tip-icon">💡</text>
-      <text class="tip-text">Tips 球队标签</text>
-    </view>
-    <text class="tip-arrow {{showTip ? 'expanded' : ''}}">›</text>
-  </view>
-
-  <!-- 展开的详情 -->
-  <view class="team-detail-panel {{showTip ? 'show' : ''}}">
-    <!-- 主队信息 -->
-    <view class="team-detail-item">
-      <view class="detail-header">
-        <text class="detail-team-name">{{match.homeTeam}}</text>
-        <view class="trend-badge {{match.homeFormTrend === '上升' ? 'up' : (match.homeFormTrend === '下降' ? 'down' : 'stable')}}" wx:if="{{match.homeFormTrend}}">
-          <text class="trend-icon">{{match.homeFormTrend === '上升' ? '↑' : (match.homeFormTrend === '下降' ? '↓' : '→')}}</text>
-          <text class="trend-text">{{match.homeFormTrend}}</text>
-        </view>
-      </view>
-      <view class="detail-tags" wx:if="{{match.homeTags && match.homeTags.length}}">
-        <text class="tag-item" wx:for="{{match.homeTags}}" wx:key="index">{{item}}</text>
-      </view>
-      <!-- 球队建议 -->
-      <view class="advice-section" wx:if="{{match.homeAdvice}}">
-        <view class="advice-header">
-          <text class="advice-label">球队建议</text>
-        </view>
-        <view class="advice-content">
-          <text class="advice-text">{{match.homeAdvice}}</text>
-        </view>
-      </view>
-    </view>
-    <!-- 客队信息 -->
-    <view class="team-detail-item">
-      <view class="detail-header">
-        <text class="detail-team-name">{{match.awayTeam}}</text>
-        <view class="trend-badge {{match.awayFormTrend === '上升' ? 'up' : (match.awayFormTrend === '下降' ? 'down' : 'stable')}}" wx:if="{{match.awayFormTrend}}">
-          <text class="trend-icon">{{match.awayFormTrend === '上升' ? '↑' : (match.awayFormTrend === '下降' ? '↓' : '→')}}</text>
-          <text class="trend-text">{{match.awayFormTrend}}</text>
-        </view>
-      </view>
-      <view class="detail-tags" wx:if="{{match.awayTags && match.awayTags.length}}">
-        <text class="tag-item" wx:for="{{match.awayTags}}" wx:key="index">{{item}}</text>
-      </view>
-      <!-- 球队建议 -->
-      <view class="advice-section" wx:if="{{match.awayAdvice}}">
-        <view class="advice-header">
-          <text class="advice-label">球队建议</text>
-        </view>
-        <view class="advice-content">
-          <text class="advice-text">{{match.awayAdvice}}</text>
-        </view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 分析(左侧跨行) + 赔率(右侧两行) - 未完成比赛 -->
+  <!-- 分析(左侧跨行，上下两个按钮) + 赔率(右侧两行) - 未完成比赛 -->
   <view class="odds-block" wx:if="{{!isFinished}}">
-    <view class="analyze-cell" catchtap="onTap">
-      <text class="analyze-text">分析</text>
+    <view class="analyze-cell">
+      <view class="analyze-btn reference" catchtap="onReferenceTap">
+        <text class="analyze-btn-text reference-text">参考</text>
+      </view>
+      <view class="analyze-btn analysis" catchtap="onTap">
+        <text class="analyze-btn-text analysis-text">分析</text>
+      </view>
     </view>
     <view class="odds-columns">
       <!-- 欧赔 -->
@@ -130,8 +78,11 @@
     </view>
   </view>
 
-  <!-- 已完成比赛显示分析按钮 -->
+  <!-- 已完成比赛显示参考/分析按钮 -->
   <view class="odds-row" wx:if="{{isFinished}}">
+    <view class="odds-cell detail-cell full reference-cell" catchtap="onReferenceTap">
+      <text class="detail-text">TIPS</text>
+    </view>
     <view class="odds-cell detail-cell full" catchtap="onTap">
       <text class="detail-text">分析</text>
     </view>

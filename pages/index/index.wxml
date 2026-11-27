@@ -1,13 +1,23 @@
 <!-- pages/index/index.wxml -->
 <view class="page-container">
-  <!-- 公告滚动 -->
-  <view class="announcement-bar" wx:if="{{announcements.length > 0}}">
-    <view class="announcement-icon">📢</view>
-    <view class="announcement-scroll-wrapper">
-      <view class="announcement-content {{announcements[0].content.length > 20 ? 'marquee' : ''}}">
-        <text class="announcement-text">{{announcements[0].content}}</text>
-        <text class="announcement-text">{{announcements[0].content}}</text>
+  <!-- 公告弹窗 -->
+  <view class="announcement-mask" wx:if="{{showAnnouncement && announcements.length > 0}}" bindtap="onCloseAnnouncement">
+    <view class="announcement-dialog" catchtap="">
+      <!-- 手动关闭按钮 -->
+      <view class="announcement-dialog-close" bindtap="onCloseAnnouncement">
+        <text class="announcement-dialog-close-icon">✕</text>
       </view>
+
+      <!-- 标题区域：两侧装饰线 + 标题 -->
+      <view class="announcement-dialog-title">
+        <view class="announcement-dialog-title-line left"></view>
+        <text class="announcement-dialog-title-text">公告</text>
+        <view class="announcement-dialog-title-line right"></view>
+      </view>
+      <scroll-view class="announcement-dialog-body" scroll-y>
+        <view class="announcement-dialog-item" wx:for="{{announcements}}" wx:key="id">{{item.content}}</view>
+      </scroll-view>
+      <view class="announcement-dialog-btn" bindtap="onCloseAnnouncement">我知道了</view>
     </view>
   </view>
 

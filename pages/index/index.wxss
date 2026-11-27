@@ -5,60 +5,115 @@
   position: relative;
 }
 
-/* 公告栏 */
-.announcement-bar {
+/* 公告弹窗 */
+.announcement-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
   display: flex;
   align-items: center;
-  padding: 16rpx 24rpx;
-  background: linear-gradient(90deg, #fff9e6 0%, #fff 100%);
-  border-bottom: 1rpx solid #ffe58f;
+  justify-content: center;
+  /* 弹窗整体上移 */
+  padding-bottom: 12vh;
 }
 
-.announcement-icon {
-  font-size: 32rpx;
-  margin-right: 12rpx;
-  flex-shrink: 0;
-}
-
-.announcement-scroll-wrapper {
-  flex: 1;
+.announcement-dialog {
+  position: relative;
+  width: 600rpx;
+  max-width: 90%;
+  background: #fff;
+  border-radius: 24rpx;
   overflow: hidden;
-  height: 48rpx;
 }
 
-.announcement-content {
+/* 手动关闭按钮 */
+.announcement-dialog-close {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background: #f5f5f7;
   display: flex;
   align-items: center;
-  height: 48rpx;
-  white-space: nowrap;
+  justify-content: center;
+  z-index: 2;
 }
 
-.announcement-text {
+.announcement-dialog-close-icon {
   font-size: 26rpx;
-  color: #d48806;
-  line-height: 48rpx;
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding-right: 60rpx;
+  color: #999;
+  line-height: 1;
 }
 
-/* 横向滚动动画 - 复制文字实现无缝滚动 */
-.announcement-content.marquee {
-  animation: marquee 15s linear infinite;
-  display: inline-flex;
+/* 标题区域：两侧装饰线 + 标题 */
+.announcement-dialog-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44rpx 32rpx 8rpx;
 }
 
-.announcement-content.marquee .announcement-text {
-  flex-shrink: 0;
+.announcement-dialog-title-line {
+  width: 56rpx;
+  height: 4rpx;
+  border-radius: 2rpx;
+  margin: 0 20rpx;
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+.announcement-dialog-title-line.left {
+  background: linear-gradient(90deg, rgba(255, 140, 0, 0) 0%, rgba(255, 140, 0, 0.6) 100%);
+}
+
+.announcement-dialog-title-line.right {
+  background: linear-gradient(90deg, rgba(255, 140, 0, 0.6) 0%, rgba(255, 140, 0, 0) 100%);
+}
+
+.announcement-dialog-title-text {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #333;
+  letter-spacing: 4rpx;
+}
+
+.announcement-dialog-body {
+  max-height: 50vh;
+  padding: 0 32rpx;
+  box-sizing: border-box;
+}
+
+.announcement-dialog-item {
+  font-size: 28rpx;
+  color: #666;
+  line-height: 1.7;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+  /* 自动换行 */
+  word-break: break-all;
+  white-space: normal;
+}
+
+.announcement-dialog-item:last-child {
+  border-bottom: none;
+}
+
+/* 底部按钮：实心渐变小按钮 */
+.announcement-dialog-btn {
+  width: 240rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  margin: 24rpx auto 32rpx;
+  text-align: center;
+  font-size: 28rpx;
+  color: #fff;
+  background: linear-gradient(90deg, #1890ff 0%, #40a9ff 100%);
+  border-radius: 36rpx;
+  box-shadow: 0 6rpx 16rpx rgba(24, 144, 255, 0.3);
 }
 
 /* 模拟选号按钮 - 可拖动区域 */

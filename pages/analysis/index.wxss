@@ -292,24 +292,25 @@
   opacity: 0.9;
 }
 
-/* 标签页导航 */
+/* 标签页导航（scroll-view 横向滚动，选中项自动滚动到可视区） */
 .tabs-nav {
-  display: flex;
   background: #fff;
   margin: 24rpx;
   border-radius: 16rpx;
   padding: 8rpx;
   box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.05);
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .tab-item {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: inline-block;
+  min-width: 104rpx;
+  text-align: center;
   padding: 20rpx 0;
   border-radius: 12rpx;
   transition: all 0.3s;
+  box-sizing: border-box;
 }
 
 .tab-item.active {
@@ -656,6 +657,65 @@
   text-align: center;
 }
 
+/* 情报看广告解锁样式 */
+.info-unlock {
+  display: flex;
+  justify-content: center;
+  padding: 60rpx 24rpx;
+}
+
+.info-unlock-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 60rpx 40rpx;
+  background: #f8f9fc;
+  border-radius: 12rpx;
+}
+
+.info-unlock-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16rpx;
+}
+
+.info-unlock-desc {
+  font-size: 26rpx;
+  color: #999;
+  line-height: 1.6;
+  margin-bottom: 40rpx;
+  text-align: center;
+}
+
+.info-unlock-btn {
+  width: 480rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #fff;
+  border-radius: 40rpx;
+  border: none;
+  padding: 0;
+  margin-top: 16rpx;
+}
+
+.info-unlock-btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.info-unlock-btn.secondary {
+  background: #fff;
+  color: #667eea;
+  border: 2rpx solid #667eea;
+}
+
+.info-unlock-btn::after {
+  border: none;
+}
+
 /* 情报内容样式 */
 .information-content {
   display: flex;
@@ -847,6 +907,136 @@
 .table-content {
   display: flex;
   flex-direction: column;
+}
+
+/* 球队历史 */
+.team-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.team-history-item {
+  background: #f8f9fc;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.th-item-date {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.th-item-teams {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.th-team {
+  flex: 1;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.th-team.right {
+  text-align: right;
+}
+
+.th-vs {
+  font-size: 22rpx;
+  color: #bbb;
+  padding: 0 16rpx;
+}
+
+.th-item-odds {
+  display: flex;
+  gap: 12rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx dashed #e8e8e8;
+}
+
+.th-odd {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.th-odd-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.th-odd-val {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #667eea;
+}
+
+/* 预测结果（赔率最低项）高亮 */
+.th-odd-label.picked {
+  color: #764ba2;
+  font-weight: 600;
+}
+
+.th-odd-val.picked {
+  color: #fff;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 2rpx 20rpx;
+  border-radius: 10rpx;
+}
+
+/* 赛果 & 预测 标签 */
+.th-item-result {
+  display: flex;
+  gap: 16rpx;
+}
+
+.th-result-tag {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  background: #f0f1f5;
+}
+
+.th-result-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.th-result-val {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #666;
+}
+
+/* 赛果按胜平负着色 */
+.th-result-tag.home .th-result-val {
+  color: #4caf50;
+}
+
+.th-result-tag.draw .th-result-val {
+  color: #ff9800;
+}
+
+.th-result-tag.away .th-result-val {
+  color: #f44336;
+}
+
+/* 预测标签统一紫蓝渐变 */
+.th-result-tag.predict .th-result-val {
+  color: #764ba2;
 }
 
 .table-type-switcher {
