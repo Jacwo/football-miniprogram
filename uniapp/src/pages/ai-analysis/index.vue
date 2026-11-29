@@ -32,10 +32,8 @@
 
     <!-- 分析结果 -->
     <view v-else-if="analysisResult || streaming" class="result-wrapper">
-      <!-- 生成时间 -->
-      <view v-if="generateTime && !streaming" class="generate-time-bar">
-        <text class="time-icon">🕐</text>
-        <text class="time-text">生成时间: {{ generateTime }}</text>
+      <view v-if="generateTime && !streaming" class="gen-time-bar">
+        <text class="gen-time">生成时间: {{ generateTime }}</text>
       </view>
 
       <!-- 流式传输状态提示 -->
@@ -80,6 +78,11 @@
           v-if="!streaming && analysisResult"
           :content="analysisResult"
         />
+      </view>
+
+      <!-- AI 生成免责声明 -->
+      <view class="ai-disclaimer">
+        <text>本内容由人工智能（AI）自动生成，仅供参考，不构成任何投注建议</text>
       </view>
 
       <view class="safe-bottom"></view>
@@ -361,19 +364,19 @@ export default {
 }
 
 /* 生成时间栏 */
-.generate-time-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10rpx;
-  padding: 18rpx 24rpx;
-  background: #fff;
-  margin: 24rpx 24rpx 0;
-  border-radius: 12rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+.gen-time-bar {
+  padding: 18rpx 32rpx 0;
 }
-.time-icon { font-size: 28rpx; }
-.time-text { font-size: 24rpx; color: #888; }
+.gen-time { font-size: 22rpx; color: #bbb; }
+
+/* AI 生成免责声明（纯文字） */
+.ai-disclaimer {
+  margin: 20rpx 32rpx 0;
+  text-align: center;
+  font-size: 20rpx;
+  color: #bbb;
+  line-height: 1.6;
+}
 
 /* 流式传输状态栏 */
 .streaming-bar {

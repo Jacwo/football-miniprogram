@@ -210,14 +210,21 @@ async function doWechatPay() {
     await payApi.requestVirtualPayment(order)
     // 4. 客户端支付完成，权益由后端异步发货，提示发放中并延迟刷新
     uni.showToast({ title: '支付成功，权益发放中', icon: 'none', duration: 2500 })
-    setTimeout(() => {
-      loadUserInfo()
-      if (userStore.fetchUserInfo) userStore.fetchUserInfo()
-    }, 2000)
+    // 权益异步发放（iOS Apple IAP 回调可能较慢），轮询刷新用户信息
+    pollRefreshUserInfo()
   } catch (e) {
     uni.hideLoading()
     handleVirtualPayError(e)
   }
+}
+
+// 权益异步发放，多次轮询刷新（2s/6s/12s/20s/30s）
+function pollRefreshUserInfo() {
+  const delays = [2000, 6000, 12000, 20000, 30000]
+  delays.forEach(d => setTimeout(() => {
+    loadUserInfo()
+    if (userStore.fetchUserInfo) userStore.fetchUserInfo()
+  }, d))
 }
 
 function handleVirtualPayError(e) {
