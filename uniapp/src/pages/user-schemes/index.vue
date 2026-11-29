@@ -53,13 +53,13 @@
           <view class="main-stat-divider"></view>
           <view class="main-stat bonus">
             <text class="ms-value gold">¥{{ stats.totalBonusStr }}</text>
-            <text class="ms-label">累计奖金</text>
+            <text class="ms-label">累计回报</text>
           </view>
         </view>
         <view class="stats-sub-grid">
           <view class="sub-stat won">
             <text class="ss-num">{{ stats.winRecords }}</text>
-            <text class="ss-label">中奖</text>
+            <text class="ss-label">命中</text>
           </view>
           <view class="sub-stat lost">
             <text class="ss-num">{{ stats.loseRecords }}</text>
@@ -79,11 +79,11 @@
         </view>
         <view class="filter-item won" :class="{ active: statusFilter === 'won' }" @tap="onFilterChange('won')">
           <text class="filter-dot won"></text>
-          <text>已中奖</text>
+          <text>已命中</text>
         </view>
         <view class="filter-item lost" :class="{ active: statusFilter === 'lost' }" @tap="onFilterChange('lost')">
           <text class="filter-dot lost"></text>
-          <text>未中奖</text>
+          <text>未命中</text>
         </view>
         <view class="filter-item pending" :class="{ active: statusFilter === 'pending' }" @tap="onFilterChange('pending')">
           <text class="filter-dot pending"></text>
@@ -104,7 +104,7 @@
             <view class="scheme-top">
               <view class="scheme-play-tag">{{ item.passTypesStr }}</view>
               <view class="scheme-status-badge" :class="item.status === 1 ? 'won' : (item.status === 2 ? 'lost' : 'pending')">
-                <text>{{ item.status === 1 ? '🎯 中奖' : (item.status === 2 ? '✗ 未中' : '⏳ 待开') }}</text>
+                <text>{{ item.status === 1 ? '🎯 命中' : (item.status === 2 ? '✗ 未中' : '⏳ 待开') }}</text>
               </view>
               <text v-if="item.status === 1" class="amount-won-inline">+¥{{ item.totalAmount }}</text>
               <view class="scheme-top-spacer"></view>

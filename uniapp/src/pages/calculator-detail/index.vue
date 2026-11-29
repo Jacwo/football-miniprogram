@@ -24,21 +24,21 @@
         </view>
       </view>
 
-      <!-- 投注信息 -->
+      <!-- 方案信息 -->
       <view class="info-card">
         <view class="card-title-row">
-          <text class="card-title">投注信息</text>
+          <text class="card-title">方案信息</text>
           <text class="time-value">{{ record.createTimeStr }}</text>
         </view>
         <view class="info-row">
           <view class="info-left">
-            <text class="info-value">{{ record.totalBets }}注</text>
+            <text class="info-value">{{ record.totalBets }}个方案</text>
             <text class="info-value amount">{{ record.multiple }}倍{{ record.totalAmount }}元</text>
           </view>
           <view class="info-right">
-            <text v-if="record.status === 1" class="info-value bonus win">中奖¥{{ record.actualBonus }}</text>
-            <text v-else-if="record.status === 2" class="info-value bonus lose">未中奖</text>
-            <text v-else-if="record.bonusRange" class="info-value bonus">预计奖金¥{{ record.bonusRange }}</text>
+            <text v-if="record.status === 1" class="info-value bonus win">命中¥{{ record.actualBonus }}</text>
+            <text v-else-if="record.status === 2" class="info-value bonus lose">未命中</text>
+            <text v-else-if="record.bonusRange" class="info-value bonus">预计回报¥{{ record.bonusRange }}</text>
           </view>
         </view>
       </view>
@@ -603,7 +603,7 @@ onShareAppMessage(() => {
     }
   }
   const matchCount = record.value.matchDetails ? record.value.matchDetails.length : 0
-  const statusText = record.value.status === 1 ? '中奖啦！' : record.value.status === 2 ? '未中奖' : '待开奖'
+  const statusText = record.value.status === 1 ? '命中啦！' : record.value.status === 2 ? '未命中' : '待开奖'
   return {
     title: `${statusText} ${matchCount}场比赛 ${record.value.passTypesStr}`,
     path: `/pages/calculator-detail/index?id=${record.value.id}`

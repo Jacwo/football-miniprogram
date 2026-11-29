@@ -50,14 +50,6 @@
 
       <!-- 操作栏 -->
       <view class="action-bar">
-        <view
-          :class="['refresh-btn', isVip ? 'vip' : 'disabled', streaming ? 'loading' : '']"
-          @tap="onGetLatestAnalysis"
-        >
-          <view v-if="!streaming" class="vip-badge">VIP</view>
-          <view v-if="streaming" class="loading-spinner-mini"></view>
-          <text>{{ streaming ? '生成中...' : '获取最新' }}</text>
-        </view>
         <view v-if="!streaming" class="action-btn" @tap="onCopy">
           <text>复制</text>
         </view>
@@ -118,7 +110,6 @@ export default {
     const streaming = ref(false)
     const analysisResult = ref('')
     const generateTime = ref('')
-    const isVip = ref(false)
     const isAdmin = ref(false)
 
     onLoad((options) => {
@@ -129,7 +120,6 @@ export default {
       }
       const userInfo = getStorageSync('userInfo')
       if (userInfo) {
-        isVip.value = userInfo.isVip === true
         isAdmin.value = userInfo.role === 'admin' || userInfo.role === 'superadmin'
       }
     })
@@ -179,11 +169,6 @@ export default {
         loading.value = false
         error.value = e.message || '分析失败，请重试'
       }
-    }
-
-    function onGetLatestAnalysis() {
-      if (streaming.value) return
-      startAnalysis()
     }
 
     function onRetry() {
@@ -250,8 +235,8 @@ export default {
 
     return {
       matchInfo, loading, error, streaming, analysisResult,
-      generateTime, isVip, isAdmin,
-      onRetry, onGetLatestAnalysis, onCopy, onDelete, onTypingComplete,
+      generateTime, isAdmin,
+      onRetry, onCopy, onDelete, onTypingComplete,
     }
   },
 }
@@ -431,52 +416,6 @@ export default {
   padding: 20rpx 24rpx;
   gap: 16rpx;
 }
-.refresh-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  padding: 12rpx 24rpx;
-  border-radius: 24rpx;
-  font-size: 26rpx;
-  font-weight: 500;
-  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
-  margin-right: auto;
-}
-.refresh-btn:active { opacity: 0.9; transform: scale(0.98); }
-.refresh-btn.vip {
-  background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
-  box-shadow: 0 4rpx 12rpx rgba(255, 140, 0, 0.3);
-}
-.refresh-btn.disabled {
-  background: linear-gradient(135deg, #bbb 0%, #999 100%);
-  box-shadow: none;
-}
-.refresh-btn.disabled:active { transform: none; }
-.refresh-btn.loading { opacity: 0.8; }
-.vip-badge {
-  position: absolute;
-  top: -12rpx;
-  right: -12rpx;
-  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
-  color: #fff;
-  font-size: 18rpx;
-  font-weight: bold;
-  padding: 4rpx 10rpx;
-  border-radius: 12rpx;
-  box-shadow: 0 2rpx 8rpx rgba(238, 90, 36, 0.4);
-}
-.loading-spinner-mini {
-  width: 24rpx;
-  height: 24rpx;
-  border: 3rpx solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
 .action-btn {
   background: #fff;
   padding: 12rpx 28rpx;

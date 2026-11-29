@@ -70,3 +70,15 @@ export function getBifaDetail(matchId) {
 export function getBifaTrend(matchId) {
   return post(`/api/bifa/trend/latest/${matchId}`, {}, { showLoading: false })
 }
+
+/**
+ * 查询历史预测核对结果：最近三天内最近10场，按比赛时间倒序
+ * 可选传 date / endDate（yyyy-MM-dd），服务端会自动收敛到结束日期往前3天
+ * accuracyRate 已是百分数
+ */
+export function checkPrediction(date, endDate) {
+  const params = {}
+  if (date) params.date = date
+  if (endDate) params.endDate = endDate
+  return get('/api/analysis/prediction/check', params, { showLoading: false })
+}

@@ -9,8 +9,8 @@ export function getAgentList(userId) {
   return get(`/api/agent/list/${userId}`, {}, { showLoading: false })
 }
 
-export function getAgentDetail(id) {
-  return get(`/api/agent/${id}`)
+export function getAgentDetail(userId, agentId) {
+  return get(`/api/agent/${userId}/${agentId}`)
 }
 
 export function updateAgent(id, data) {

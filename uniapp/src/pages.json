@@ -44,12 +44,6 @@
       }
     },
     {
-      "path": "pages/dragon-analysis/index",
-      "style": {
-        "navigationBarTitleText": "单关斩龙计划"
-      }
-    },
-    {
       "path": "pages/point-detail/index",
       "style": {
         "navigationBarTitleText": "积分明细"
@@ -107,6 +101,12 @@
       "path": "pages/ai-analysis/index",
       "style": {
         "navigationBarTitleText": "AI 分析"
+      }
+    },
+    {
+      "path": "pages/prediction-history/index",
+      "style": {
+        "navigationBarTitleText": "历史预测"
       }
     },
     {
@@ -173,12 +173,6 @@
         "selectedIconPath": "static/tabbar/match-active.png"
       },
       {
-        "pagePath": "pages/topic/topic",
-        "text": "专题",
-        "iconPath": "static/tabbar/topic.png",
-        "selectedIconPath": "static/tabbar/topic-active.png"
-      },
-      {
         "pagePath": "pages/calculator-hall/index",
         "text": "大厅",
         "iconPath": "static/tabbar/hall.png",
@@ -189,6 +183,12 @@
         "text": "赛果",
         "iconPath": "static/tabbar/result.png",
         "selectedIconPath": "static/tabbar/result-active.png"
+      },
+      {
+        "pagePath": "pages/prediction-history/index",
+        "text": "历史",
+        "iconPath": "static/tabbar/topic.png",
+        "selectedIconPath": "static/tabbar/topic-active.png"
       },
       {
         "pagePath": "pages/profile/profile",

@@ -65,11 +65,6 @@ export function getMatchLive() {
   return post(`/api/match/live?_t=${Date.now()}`)
 }
 
-export function getDragonAnalysis(sampleSize = 10) {
-  const timestamp = Date.now()
-  return get(`/api/dragon/analysis/analyze?sampleSize=${sampleSize}&t=${timestamp}`)
-}
-
 // checkFeatures 的缓存
 let _featuresCache = null
 let _featuresCacheTime = 0

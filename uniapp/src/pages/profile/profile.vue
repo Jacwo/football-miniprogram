@@ -22,7 +22,7 @@
               <view class="top-medal-item" :class="topMedal.colorClass">
                 <text class="top-medal-icon">{{ topMedal.icon }}</text>
               </view>
-              <view class="top-medal-tooltip">累计中奖{{ topMedal.bonusDesc }}</view>
+              <view class="top-medal-tooltip">累计命中{{ topMedal.bonusDesc }}</view>
             </view>
           </view>
           <text class="phone">{{ userInfo.phone || '' }}</text>
@@ -104,21 +104,9 @@
         </view>
       </view>
 
-      <!-- 龙虾 AI智能问答 -->
-      <view v-if="isLoggedIn && userInfo && showAIChat" class="lobster-card" @tap="onLobsterChat">
-        <view class="lobster-card-left">
-          <view class="lobster-icon-wrapper">
-            <text>🦞</text>
-          </view>
-          <view class="lobster-card-info">
-            <text class="lobster-card-title">龙虾 · AI智能问答</text>
-            <text class="lobster-card-desc">VIP限时免费，点击体验</text>
-          </view>
-        </view>
-        <view class="lobster-card-right">
-          <view class="lobster-tag">限时免费</view>
-          <text class="lobster-card-arrow">›</text>
-        </view>
+      <!-- AI 小助手悬浮按钮（可拖动） -->
+      <view v-if="false && isLoggedIn && userInfo && showAIChat" class="assistant-fab" :style="{ left: assistantPos.x + 'px', top: assistantPos.y + 'px' }" @tap="onAssistantTap" @touchstart="onAssistantDragStart" @touchmove.stop.prevent="onAssistantDragMove" @touchend="onAssistantDragEnd">
+        <text class="assistant-fab-text">小助手</text>
       </view>
 
       <!-- 会员中心与积分充值 -->
@@ -350,7 +338,7 @@
 </template>
 
 <script>
-import { ref, computed } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import * as userApi from '@/api/user'
@@ -387,6 +375,7 @@ export default {
     })
 
     const menuList = [
+      { icon: '📊', title: '历史预测', desc: '最近一周AI预测命中情况', action: 'prediction' },
       { icon: '📄', title: '用户协议', desc: '查看用户协议', action: 'agreement' },
       { icon: '🔒', title: '隐私政策', desc: '查看隐私政策', action: 'privacy' },
       { icon: 'ℹ️', title: '关于我们', desc: '了解AI足球智能体', action: 'about' }
@@ -499,9 +488,13 @@ export default {
       if (userInfo.value?.signToday) { uni.showToast({ title: '今日已签到', icon: 'none' }); return }
       try {
         uni.showLoading({ title: '签到中...' })
-        await userApi.userSign(userInfo.value.id)
+        const res = await userApi.userSign(userInfo.value.id)
         uni.hideLoading()
-        uni.showToast({ title: `签到成功，获得${userInfo.value.isVip ? '10' : '1'}积分`, icon: 'success' })
+        // 优先使用后端返回的实际积分，兜底按 VIP 状态估算
+        const data = (res && (res.data || res)) || {}
+        const points = data.points || data.rewardPoints || data.changePoint || data.integral || (userInfo.value.isVip ? 10 : 1)
+        // icon: 'success' 会截断长文本，改用无图标 toast 完整显示
+        uni.showToast({ title: `签到成功 +${points}积分`, icon: 'none', duration: 2500 })
         setTimeout(() => updateUserState(), 1500)
       } catch (e) { uni.hideLoading(); uni.showToast({ title: e.message || '签到失败', icon: 'none' }) }
     }
@@ -513,6 +506,33 @@ export default {
       uni.navigateTo({ url: '/pages/vip/index' })
     }
     function onLobsterChat() { uni.navigateTo({ url: '/pages/ai-chat/index' }) }
+
+    // 小助手悬浮按钮：初始位置与拖拽
+    const assistantPos = reactive({ x: 0, y: 0 })
+    let assistantDragStart = { x: 0, y: 0 }
+    let assistantDragging = false
+    try {
+      const sysInfo = uni.getSystemInfoSync()
+      assistantPos.x = sysInfo.windowWidth - 58 - 16
+      assistantPos.y = sysInfo.windowHeight - 140
+    } catch (e) {}
+    function onAssistantTap() {
+      if (assistantDragging) return
+      onLobsterChat()
+    }
+    function onAssistantDragStart(e) {
+      const touch = e.touches[0]
+      assistantDragStart = { x: touch.clientX - assistantPos.x, y: touch.clientY - assistantPos.y }
+    }
+    function onAssistantDragMove(e) {
+      assistantDragging = true
+      const touch = e.touches[0]
+      const sysInfo = uni.getSystemInfoSync()
+      const btnHalf = 48 / 2
+      assistantPos.x = Math.max(btnHalf, Math.min(sysInfo.windowWidth - btnHalf, touch.clientX - assistantDragStart.x))
+      assistantPos.y = Math.max(80, Math.min(sysInfo.windowHeight - btnHalf - 60, touch.clientY - assistantDragStart.y))
+    }
+    function onAssistantDragEnd() { setTimeout(() => { assistantDragging = false }, 100) }
     function onActivityCenter() {
       if (!isLoggedIn.value) { uni.showToast({ title: '请先登录', icon: 'none' }); return }
       uni.navigateTo({ url: '/pages/activity/index' })
@@ -536,7 +556,7 @@ export default {
       }
     }
     function onTopMedalTap() {
-      if (topMedal.value) uni.showToast({ title: `累计中奖${topMedal.value.bonusDesc}`, icon: 'none', duration: 2000 })
+      if (topMedal.value) uni.showToast({ title: `累计命中${topMedal.value.bonusDesc}`, icon: 'none', duration: 2000 })
     }
     function onEditProfile() {
       if (!isLoggedIn.value) { onLogin(); return }
@@ -586,7 +606,8 @@ export default {
     }
 
     function onMenuTap(item) {
-      if (item.action === 'agreement') uni.navigateTo({ url: '/pages/agreement/index?type=user' })
+      if (item.action === 'prediction') uni.switchTab({ url: '/pages/prediction-history/index' })
+      else if (item.action === 'agreement') uni.navigateTo({ url: '/pages/agreement/index?type=user' })
       else if (item.action === 'privacy') uni.navigateTo({ url: '/pages/agreement/index?type=privacy' })
       else if (item.action === 'about') uni.showModal({ title: '关于我们', content: 'AI足球智能体是一款专业的足球比赛分析工具。', showCancel: false })
     }
@@ -616,6 +637,7 @@ export default {
       version, menuList,
       onLogin, onLogout, onSign, onPointDetail, onCredits, onVipCenter,
       onLobsterChat, onActivityCenter, onOpenMedalPopup, onCloseMedalPopup,
+      assistantPos, onAssistantTap, onAssistantDragStart, onAssistantDragMove, onAssistantDragEnd,
       onMedalTap, onVipBadgeTap, onTopMedalTap, onEditProfile, onCloseNamePopup, onConfirmUpdateName,
       onBindPhone, onClosePhonePopup, onSendBindCode, onConfirmBindPhone,
       onMenuTap, onClearCache
@@ -1040,75 +1062,28 @@ export default {
   text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
 }
 
-/* 龙虾 AI对话卡片 */
-.lobster-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20rpx 24rpx;
-  margin: 0 24rpx 16rpx;
-  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
-  border-radius: 16rpx;
-  border: 1rpx solid #fde68a;
-}
-
-.lobster-card:active {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-}
-
-.lobster-card-left {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
-.lobster-icon-wrapper {
-  width: 60rpx;
-  height: 60rpx;
+/* AI 小助手悬浮按钮 */
+.assistant-fab {
+  position: fixed;
+  z-index: 999;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  border-radius: 16rpx;
-  font-size: 32rpx;
+  width: 96rpx;
+  height: 96rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 50%;
+  box-shadow: 0 6rpx 20rpx rgba(102, 126, 234, 0.4);
 }
 
-.lobster-card-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
+.assistant-fab:active {
+  filter: brightness(0.92);
 }
 
-.lobster-card-title {
-  font-size: 28rpx;
-  color: #333;
-  font-weight: 600;
-}
-
-.lobster-card-desc {
+.assistant-fab-text {
   font-size: 22rpx;
-  color: #ea580c;
-  font-weight: 500;
-}
-
-.lobster-card-right {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.lobster-tag {
-  font-size: 20rpx;
   color: #fff;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  padding: 4rpx 14rpx;
-  border-radius: 8rpx;
   font-weight: 600;
-}
-
-.lobster-card-arrow {
-  font-size: 32rpx;
-  color: #d97706;
 }
 
 /* 会员中心入口 */

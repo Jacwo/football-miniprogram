@@ -10,7 +10,7 @@
         </view>
       </view>
       <!-- Tab 切换 -->
-      <view v-if="showDragon" class="tab-header">
+      <view class="tab-header">
         <view class="tab-bg" :style="{ transform: currentTab === 'discovery' ? 'translateX(100%)' : 'translateX(0)' }"></view>
         <view class="tab-item" :class="{ active: currentTab === 'hall' }" @tap="onTabChange('hall')">
           <view class="tab-icon icon-doc">
@@ -30,7 +30,7 @@
     </view>
 
     <!-- 分享大厅 Tab -->
-    <view v-if="currentTab === 'hall' && showDragon" class="tab-content">
+    <view v-if="currentTab === 'hall'" class="tab-content">
       <view v-if="loading" class="loading-wrapper">
         <view class="loading-spinner"></view>
         <text class="loading-text">加载中...</text>
@@ -97,20 +97,20 @@
                     <text>{{ item.topMedal.icon }}</text>
                   </view>
                 </view>
-                <text class="rank-stats">{{ item.winRecords }}次中奖</text>
+                <text class="rank-stats">{{ item.winRecords }}次命中</text>
               </view>
               <view class="rank-bonus">
                 <text class="bonus-num">¥{{ item.totalBonusStr }}</text>
               </view>
             </view>
-            <view v-if="bonusRankList.length === 0" class="rank-empty"><text>暂无中奖数据</text></view>
+            <view v-if="bonusRankList.length === 0" class="rank-empty"><text>暂无命中数据</text></view>
           </view>
         </view>
 
         <view v-if="recommendations.length === 0" class="empty-state">
           <text class="empty-icon">📭</text>
           <text class="empty-text">暂无分享方案</text>
-          <text class="empty-tip">分享你的中奖方案给大家吧</text>
+          <text class="empty-tip">分享你的命中方案给大家吧</text>
         </view>
 
         <scroll-view v-else scroll-y class="recommendations-scroll">
@@ -140,7 +140,7 @@
                   </view>
                   <view class="stat-item">
                     <view class="stat-value amount-highlight">{{ item.totalAmount }}</view>
-                    <view class="stat-label">{{ item.status === 1 ? '中奖金额' : '投注金额' }}</view>
+                    <view class="stat-label">{{ item.status === 1 ? '命中回报' : '方案金额' }}</view>
                   </view>
                   <view class="stat-item stat-label-win-rate">
                     <view class="stat-value">{{ item.winRate }}%</view>
@@ -158,17 +158,6 @@
           </view>
           <view class="bottom-placeholder"></view>
         </scroll-view>
-
-        <!-- 单关计划悬浮按钮 -->
-        <view v-if="showDragon" class="dragon-floating-btn" :style="{ left: (dragPosition.x || 20) + 'px', top: (dragPosition.y || 300) + 'px' }" @tap="onDragonAnalysis" @touchstart="onDragStart" @touchmove="onDragMove" @touchend="onDragEnd">
-          <view class="dragon-btn-inner">
-            <view class="dragon-btn-glow"></view>
-            <view class="dragon-icon-circle">
-              <text class="dragon-icon-text">⚡</text>
-            </view>
-            <text class="dragon-label">单关计划</text>
-          </view>
-        </view>
       </view>
     </view>
 
@@ -306,12 +295,7 @@ export default {
       try {
         const sysInfo = uni.getSystemInfoSync()
         statusBarHeight.value = sysInfo.statusBarHeight || 20
-        const windowWidth = sysInfo.windowWidth
-        const windowHeight = sysInfo.windowHeight
-        dragPosition.x = windowWidth - 122 - 20
-        dragPosition.y = windowHeight - 60 - 100
       } catch (e) {}
-      checkFeaturesFn()
       loadData()
     })
 
@@ -327,7 +311,6 @@ export default {
     })
 
     const currentTab = ref('hall')
-    const showDragon = ref(true)
     const loading = ref(true)
     const error = ref(null)
     const recommendations = ref([])
@@ -335,9 +318,6 @@ export default {
     const bonusRankList = ref([])
     const rankType = ref('winRate')
     const rankExpanded = ref(false)
-    const dragPosition = reactive({ x: 20, y: 280 })
-    let dragStart = { x: 0, y: 0 }
-    let isDragging = false
 
     const leaguesLoading = ref(true)
     const leaguesError = ref(null)
@@ -354,21 +334,6 @@ export default {
 
     const showMedalPopup = ref(false)
     const currentMedal = ref({})
-
-    async function checkFeaturesFn() {
-      try {
-        const result = await matchApi.checkFeatures()
-        const dragonEnabled = result === true
-        showDragon.value = dragonEnabled
-        if (!dragonEnabled) {
-          currentTab.value = 'discovery'
-          loadLeagues()
-        }
-      } catch (e) {
-        // 接口异常时默认开启大厅，避免因网络问题白屏
-        showDragon.value = true
-      }
-    }
 
     function onTabChange(tab) {
       if (tab === currentTab.value) return
@@ -590,33 +555,17 @@ export default {
       }
       showMedalPopup.value = true
     }
-    function onDragonAnalysis() {
-      if (isDragging) return
-      uni.navigateTo({ url: '/pages/dragon-analysis/index' })
-    }
-    function onDragStart(e) {
-      const touch = e.touches[0]
-      dragStart = { x: touch.clientX - dragPosition.x, y: touch.clientY - dragPosition.y }
-    }
-    function onDragMove(e) {
-      isDragging = true
-      const touch = e.touches[0]
-      const winWidth = uni.getSystemInfoSync().windowWidth
-      dragPosition.x = Math.max(0, Math.min(winWidth - 190, touch.clientX - dragStart.x))
-      dragPosition.y = Math.max(80, Math.min(uni.getSystemInfoSync().windowHeight - 160, touch.clientY - dragStart.y))
-    }
-    function onDragEnd() { setTimeout(() => { isDragging = false }, 100) }
     function onRetry() { loadData() }
 
     return {
-      statusBarHeight, currentTab, showDragon, loading, error, recommendations, rankList, bonusRankList,
-      rankType, rankExpanded, dragPosition, onDragStart, onDragMove, onDragEnd,
+      statusBarHeight, currentTab, loading, error, recommendations, rankList, bonusRankList,
+      rankType, rankExpanded,
       leaguesLoading, leaguesError, hotLeagues, otherLeagues, otherLeaguesExpanded,
       selectedLeague, seasons, seasonsLoading, selectedSeason, standings, standingsLoading, standingType,
       showMedalPopup, currentMedal,
       getStatusClass, getBadgeClass, getStatusIcon,
       loadData, loadLeagues, onSelectLeague, onSelectSeason, onRecordTap, onRankUserTap,
-      onMedalTap, onDragonAnalysis, onRetry, onTabChange, checkFeaturesFn
+      onMedalTap, onRetry, onTabChange
     }
   }
 }
@@ -723,21 +672,6 @@ export default {
 .scheme-arrow { position: absolute; right: 24rpx; top: 50%; transform: translateY(-50%); font-size: 36rpx; color: #d9d9d9; font-weight: 300; }
 .bottom-placeholder { height: calc(env(safe-area-inset-bottom) + 120rpx); }
 
-.dragon-floating-btn { position: fixed; width: 190rpx; height: 80rpx; z-index: 99; display: flex; align-items: center; justify-content: center; animation: btn-float 3s ease-in-out infinite; transition: filter 0.3s ease; }
-.dragon-floating-btn:active { filter: drop-shadow(0 3rpx 12rpx rgba(139,92,246,.35)) drop-shadow(0 0 20rpx rgba(168,85,247,.2)); animation: none; }
-@keyframes btn-float { 0%,100% { filter: drop-shadow(0 6rpx 24rpx rgba(139,92,246,.5)) drop-shadow(0 0 40rpx rgba(168,85,247,.3)); } 50% { filter: drop-shadow(0 10rpx 32rpx rgba(139,92,246,.6)) drop-shadow(0 0 50rpx rgba(168,85,247,.45)); } }
-.dragon-btn-inner { position: relative; width: 100%; height: 100%; display: flex; align-items: center; gap: 10rpx; padding: 0 34rpx 0 12rpx; background: linear-gradient(135deg, #0c0a1d 0%, #1a103c 35%, #1e1748 70%, #0f0d28 100%); border-radius: 40rpx; box-shadow: 0 0 0 2rpx rgba(147,112,219,.4), 0 0 12rpx rgba(139,92,246,.3), inset 0 2rpx 0 rgba(255,255,255,.1); overflow: hidden; transition: transform 0.2s ease, box-shadow 0.3s ease; }
-.dragon-btn-inner::before { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); transform: skewX(-25deg); animation: shimmer-sweep 3s ease-in-out infinite; z-index: 2; pointer-events: none; }
-.dragon-btn-inner::after { content: ''; position: absolute; top: 0; left: 16rpx; right: 16rpx; height: 38%; background: linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 100%); border-radius: 40rpx 40rpx 0 0; z-index: 1; pointer-events: none; }
-.dragon-btn-inner:active { transform: scale(0.94); }
-@keyframes shimmer-sweep { 0% { left: -100%; } 60% { left: 150%; } 100% { left: 150%; } }
-.dragon-btn-glow { position: absolute; bottom: -6rpx; left: 14rpx; right: 14rpx; height: 14rpx; background: linear-gradient(135deg, #a78bfa, #7c3aed); border-radius: 0 0 40rpx 40rpx; opacity: 0.4; filter: blur(8rpx); z-index: -1; animation: glow-pulse 2.5s ease-in-out infinite; }
-@keyframes glow-pulse { 0%,100% { opacity: .3; filter: blur(8rpx); } 50% { opacity: .6; filter: blur(12rpx); } }
-.dragon-icon-circle { position: relative; width: 56rpx; height: 56rpx; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #8b5cf6 50%, #a855f7 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4rpx 16rpx rgba(102,126,234,.45), inset 0 1rpx 2rpx rgba(255,255,255,.3); animation: icon-glow 2.5s ease-in-out infinite; z-index: 3; }
-@keyframes icon-glow { 0%,100% { box-shadow: 0 4rpx 16rpx rgba(102,126,234,.45), inset 0 1rpx 2rpx rgba(255,255,255,.3); } 50% { box-shadow: 0 8rpx 32rpx rgba(102,126,234,.65), inset 0 1rpx 2rpx rgba(255,255,255,.4); } }
-.dragon-icon-text { font-size: 30rpx; line-height: 1; z-index: 1; }
-.dragon-label { font-size: 26rpx; font-weight: 700; color: #e0e7ff; letter-spacing: 1rpx; white-space: nowrap; line-height: 1; z-index: 3; text-shadow: 0 0 8rpx rgba(139,92,246,.4), 0 1rpx 2rpx rgba(0,0,0,.5); }
-
 /* 数据发现 */
 .discovery-scroll { flex: 1; height: 0; padding: 0 24rpx 24rpx; }
 .league-section { display: flex; flex-direction: column; gap: 24rpx; }
@@ -750,23 +684,25 @@ export default {
 .category-toggle text { font-size: 32rpx; color: #999; font-weight: 500; }
 .category-toggle.expanded { transform: rotate(90deg); }
 .league-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16rpx; }
-.league-grid.collapsed { display: none; }
-.league-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16rpx 8rpx; background: #f8f9fb; border-radius: 16rpx; border: 3rpx solid transparent; transition: all 0.2s; min-height: 100rpx; }
+.league-grid.collapsed { max-height: 292rpx; overflow: hidden; }
+.league-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16rpx 8rpx; background: #f8f9fb; border-radius: 16rpx; border: 3rpx solid transparent; transition: all 0.2s; min-height: 100rpx; }
 .league-card:active { transform: scale(0.96); }
 .league-card.active { background: linear-gradient(135deg, rgba(102,126,234,.1) 0%, rgba(118,75,162,.08) 100%); border-color: #667eea; box-shadow: 0 4rpx 12rpx rgba(102,126,234,.2); }
-.league-logo { width: 48rpx; height: 48rpx; margin-bottom: 8rpx; border-radius: 10rpx; }
+.league-card.active::after { content: '✓'; position: absolute; top: 4rpx; right: 6rpx; width: 28rpx; height: 28rpx; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-size: 18rpx; line-height: 28rpx; text-align: center; border-radius: 50%; }
+.league-logo { width: 48rpx; height: 48rpx; margin-bottom: 8rpx; border-radius: 10rpx; background: #fff; box-shadow: 0 2rpx 6rpx rgba(0,0,0,.06); }
 .league-logo-placeholder { width: 48rpx; height: 48rpx; margin-bottom: 8rpx; border-radius: 10rpx; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-size: 24rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .league-name { font-size: 20rpx; color: #333; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; line-height: 1.2; }
 .league-card.active .league-name { color: #667eea; font-weight: 600; }
 
-.section-title { font-size: 28rpx; font-weight: 700; color: #333; margin-bottom: 16rpx; }
+.section-title { font-size: 28rpx; font-weight: 700; color: #333; margin-bottom: 16rpx; position: relative; padding-left: 20rpx; }
+.section-title::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 8rpx; height: 26rpx; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); border-radius: 4rpx; }
 .season-section { background: #fff; border-radius: 24rpx; padding: 24rpx; margin-top: 24rpx; box-shadow: 0 4rpx 20rpx rgba(0,0,0,.04); }
 .season-loading { display: flex; align-items: center; justify-content: center; gap: 12rpx; padding: 24rpx; font-size: 24rpx; color: #999; }
 .mini-spinner { width: 32rpx; height: 32rpx; border: 3rpx solid #f0f0f0; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; }
 .season-scroll { white-space: nowrap; }
 .season-list { display: inline-flex; gap: 12rpx; padding: 4rpx 0; }
 .season-item { display: inline-flex; align-items: center; padding: 14rpx 24rpx; background: #f5f7fa; border-radius: 50rpx; border: 2rpx solid transparent; transition: all 0.3s; }
-.season-item.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-color: #667eea; }
+.season-item.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-color: #667eea; box-shadow: 0 4rpx 12rpx rgba(102,126,234,.3); }
 .season-item.active .season-name { color: #fff; font-weight: 600; }
 .season-name { font-size: 24rpx; color: #666; white-space: nowrap; }
 
@@ -781,18 +717,22 @@ export default {
 .table-body { display: flex; flex-direction: column; }
 .table-row { display: flex; align-items: center; padding: 16rpx 8rpx; border-bottom: 1rpx solid #f5f5f5; }
 .table-row:last-child { border-bottom: none; }
+.table-body .table-row:nth-child(even) { background: #fafbfd; }
 .table-row.top-zone { background: rgba(102,126,234,.05); }
 .table-row.bottom-zone { background: rgba(255,77,79,.03); }
 .table-row text { font-size: 24rpx; color: #333; text-align: center; }
 .col-rank { flex: 0.8; font-weight: 600; }
 .col-rank.rank-top { color: #667eea; font-weight: 700; }
+.table-body .table-row:nth-child(1) .col-rank { color: #f5a623; }
+.table-body .table-row:nth-child(2) .col-rank { color: #8c9bab; }
+.table-body .table-row:nth-child(3) .col-rank { color: #d4884e; }
 .col-team { flex: 1.5; text-align: left !important; padding-left: 8rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-played, .col-win, .col-draw, .col-loss, .col-gf, .col-ga, .col-gd { flex: 1; }
 .col-pts { flex: 1.1; font-weight: 700; color: #667eea !important; }
 .col-gd.positive { color: #52c41a !important; }
 .col-gd.negative { color: #ff4d4f !important; }
 .standing-empty { display: flex; align-items: center; justify-content: center; padding: 60rpx; font-size: 26rpx; color: #999; }
-.discovery-tip { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120rpx 40rpx; }
+.discovery-tip { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 32rpx; padding: 90rpx 40rpx; background: #fff; border: 2rpx dashed #dfe3ef; border-radius: 24rpx; }
 .tip-icon { font-size: 80rpx; margin-bottom: 24rpx; }
 .tip-text { font-size: 28rpx; color: #999; }
 .safe-bottom { height: calc(env(safe-area-inset-bottom) + 100rpx); }

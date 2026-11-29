@@ -15,18 +15,15 @@
       <!-- 页面标题 -->
       <view class="page-header">
         <text v-if="activeTab === 'live'" class="page-title">📺 实时</text>
-        <text v-else-if="activeTab === 'result'" class="page-title">⚽ 赛果</text>
-        <text v-else class="page-title">📝 历史</text>
+        <text v-else class="page-title">⚽ 赛果</text>
         <text v-if="activeTab === 'live'" class="page-desc">查看比赛实时进展</text>
-        <text v-else-if="activeTab === 'result'" class="page-desc">查看比赛开奖结果</text>
-        <text v-else class="page-desc">查看历史分析记录</text>
+        <text v-else class="page-desc">查看比赛开奖结果</text>
       </view>
 
       <!-- Tab 切换 -->
       <view class="tabs">
         <view class="tab-item" :class="{ active: activeTab === 'live' }" @tap="onTabChange('live')"><text class="tab-text">实时</text></view>
         <view class="tab-item" :class="{ active: activeTab === 'result' }" @tap="onTabChange('result')"><text class="tab-text">赛果</text></view>
-        <view v-if="showHistory" class="tab-item" :class="{ active: activeTab === 'history' }" @tap="onTabChange('history')"><text class="tab-text">历史</text></view>
       </view>
 
       <!-- 比分直播 -->
@@ -176,134 +173,6 @@
         </view>
       </block>
 
-      <!-- 历史记录 -->
-      <block v-if="activeTab === 'history'">
-        <view v-if="historyLoading && historyList.length === 0" class="loading-wrapper">
-          <view class="loading-content">
-            <view class="loading-spinner"></view>
-            <text class="loading-text">加载中...</text>
-          </view>
-        </view>
-        <view v-else-if="historyError" class="empty-state">
-          <text class="empty-icon">⚠️</text>
-          <text class="empty-text">加载失败</text>
-          <text class="empty-tip">{{ historyError }}</text>
-          <view class="retry-btn" @tap="loadHistory">重试</view>
-        </view>
-        <view v-else-if="historyList.length === 0" class="empty-state">
-          <text class="empty-icon">📝</text>
-          <text class="empty-text">暂无记录</text>
-          <text class="empty-tip">你还没有任何分析记录</text>
-        </view>
-        <view v-else class="history-wrapper">
-          <view class="history-sub-tabs">
-            <view class="sub-tab-item" :class="{ active: historySubTab === 'list' }" @tap="onHistorySubTabChange('list')"><text class="sub-tab-text">历史记录</text></view>
-            <view class="sub-tab-item" :class="{ active: historySubTab === 'models' }" @tap="onHistorySubTabChange('models')"><text class="sub-tab-text">模型统计</text></view>
-          </view>
-          <!-- 历史列表 -->
-          <template v-if="historySubTab === 'list'">
-            <view class="stats-bar"><text class="stats-text">共 {{ historyTotal }} 条记录</text></view>
-            <scroll-view scroll-y class="history-list" @scrolltolower="onHistoryScrollToLower">
-              <history-card v-for="item in historyList" :key="item.id" :title="item.matchName || '分析记录'" :summary="item.summary" :timestamp="item.createTime" :match="item.matchName" @tap="onHistoryItemTap(item)" />
-              <view v-if="historyHasMore" class="load-more">
-                <view v-if="historyLoading" class="loading-spinner small"></view>
-                <text v-else class="load-more-text">上拉加载更多</text>
-              </view>
-              <view v-else class="no-more"><text class="no-more-text">没有更多了</text></view>
-              <view class="bottom-placeholder"></view>
-            </scroll-view>
-          </template>
-          <!-- 模型统计 -->
-          <template v-if="historySubTab === 'models'">
-            <view v-if="modelsLoading" class="loading-wrapper">
-              <view class="loading-content">
-                <view class="loading-spinner"></view>
-                <text class="loading-text">加载中...</text>
-              </view>
-            </view>
-            <view v-else-if="modelsError" class="empty-state">
-              <text class="empty-icon">⚠️</text>
-              <text class="empty-text">加载失败</text>
-              <text class="empty-tip">{{ modelsError }}</text>
-            </view>
-            <view v-else-if="models.length === 0 && !modelStats" class="empty-state">
-              <text class="empty-icon">📊</text>
-              <text class="empty-text">暂无数据</text>
-              <text class="empty-tip">还没有模型统计数据</text>
-            </view>
-            <scroll-view v-else scroll-y class="models-list">
-              <template v-if="!modelStats">
-                <view v-for="item in models" :key="item.id" class="model-item" @tap="onModelTap(item)">
-                  <view class="model-item-header">
-                    <view class="model-item-info">
-                      <text class="model-item-name">{{ item.modelName || item.name || '模型' }}</text>
-                      <text class="model-item-desc">{{ item.description || '模型描述' }}</text>
-                    </view>
-                    <text class="model-arrow">→</text>
-                  </view>
-                </view>
-              </template>
-              <template v-else>
-                <view class="report-wrapper">
-                  <view class="back-btn" @tap="modelStats = null">← 返回</view>
-                  <view class="report-header">
-                    <text class="report-title">📊 昨日预测报告</text>
-                    <text class="report-model">{{ modelStats.modelName }}</text>
-                    <view class="report-date-row">
-                      <text class="report-date-label">报告生成时间</text>
-                      <text class="report-date">{{ modelStats.statsDate }}</text>
-                    </view>
-                    <text class="report-note">统计范围：昨日 03:00 - 今日 03:00 的比赛</text>
-                  </view>
-                  <view class="report-section">
-                    <view class="key-metrics">
-                      <view class="metric-card accuracy">
-                        <text class="metric-value">{{ modelStats.accuracyRate }}%</text>
-                        <text class="metric-label">准确率</text>
-                      </view>
-                      <view class="metric-card">
-                        <text class="metric-value">{{ modelStats.correctPredictions }}</text>
-                        <text class="metric-label">命中预测</text>
-                      </view>
-                      <view class="metric-card">
-                        <text class="metric-value">{{ modelStats.totalPredictions }}</text>
-                        <text class="metric-label">总预测</text>
-                      </view>
-                    </view>
-                  </view>
-                  <view class="report-section">
-                    <text class="section-title-text">预测分布</text>
-                    <view class="prediction-dist">
-                      <view class="dist-item">
-                        <text class="dist-label">主队胜</text>
-                        <view class="dist-bar"><view class="dist-fill" :style="{ width: safePercent(modelStats.homeWinCorrect, modelStats.homeWinCount) + '%' }"></view></view>
-                        <text class="dist-value">{{ modelStats.homeWinCorrect }}/{{ modelStats.homeWinCount }}</text>
-                      </view>
-                      <view class="dist-item">
-                        <text class="dist-label">平局</text>
-                        <view class="dist-bar"><view class="dist-fill" :style="{ width: safePercent(modelStats.drawCorrect, modelStats.drawCount) + '%' }"></view></view>
-                        <text class="dist-value">{{ modelStats.drawCorrect }}/{{ modelStats.drawCount }}</text>
-                      </view>
-                      <view class="dist-item">
-                        <text class="dist-label">客队胜</text>
-                        <view class="dist-bar"><view class="dist-fill" :style="{ width: safePercent(modelStats.awayWinCorrect, modelStats.awayWinCount) + '%' }"></view></view>
-                        <text class="dist-value">{{ modelStats.awayWinCorrect }}/{{ modelStats.awayWinCount }}</text>
-                      </view>
-                    </view>
-                  </view>
-                  <view class="report-section">
-                    <text class="section-title-text">数据统计</text>
-                    <view class="stats-table">
-                      <view class="table-row-item"><text class="table-label">样本数</text><text class="table-value">{{ modelStats.sampleSize }}</text></view>
-                    </view>
-                  </view>
-                </view>
-              </template>
-              <view class="bottom-placeholder"></view>
-            </scroll-view>
-          </template>
-        </view>
-      </block>
     </view>
   </view>
 </template>
@@ -313,17 +182,13 @@ import { ref } from 'vue'
 import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import * as matchApi from '@/api/match'
-import * as historyApi from '@/api/history'
-import HistoryCard from '@/components/HistoryCard.vue'
 
 export default {
-  components: { HistoryCard },
   setup() {
     const userStore = useUserStore()
     const loading = ref(true)
     const error = ref(null)
     const activeTab = ref('live')
-    const showHistory = ref(true)
     let _isFirstShow = true
 
     const liveMatches = ref([])
@@ -331,38 +196,7 @@ export default {
     const expandedId = ref(null)
     const resultPage = ref(1)
 
-    const historyList = ref([])
-    const historyLoading = ref(false)
-    const historyError = ref(null)
-    const historyTotal = ref(0)
-    const historyHasMore = ref(true)
-    const historyRefreshing = ref(false)
-    const historySubTab = ref('list')
-    const historyPage = ref(1)
-
-    const models = ref([])
-    const modelsLoading = ref(false)
-    const modelsError = ref(null)
-    const modelStats = ref(null)
-    const modelStatsLoading = ref(false)
-
-    // 检查功能开关
-    async function checkFeatures() {
-      try {
-        const result = await matchApi.checkFeatures()
-        const show = result === true
-        showHistory.value = show
-        if (!show && activeTab.value === 'history') {
-          activeTab.value = 'result'
-          loadResults()
-        }
-      } catch (e) {
-        console.error('检查功能开关失败:', e)
-        showHistory.value = false
-      }
-    }
-
-    onLoad(() => { loading.value = true; checkFeatures(); loadLiveMatches() })
+    onLoad(() => { loading.value = true; loadLiveMatches() })
 
     onShow(() => {
       // 同步 tabBar 选中状态
@@ -377,16 +211,11 @@ export default {
       if (_isFirstShow) { _isFirstShow = false; return }
       if (activeTab.value === 'live') loadLiveMatches()
       else if (activeTab.value === 'result') loadResults()
-      else if (activeTab.value === 'history') loadHistory()
     })
 
     // 页面下拉刷新
     onPullDownRefresh(() => {
-      if (activeTab.value === 'history') {
-        refreshHistory().finally(() => uni.stopPullDownRefresh())
-      } else {
-        uni.stopPullDownRefresh()
-      }
+      uni.stopPullDownRefresh()
     })
 
     async function loadLiveMatches() {
@@ -446,49 +275,6 @@ export default {
       } catch (e) { loading.value = false; error.value = e.message || '加载失败' }
     }
 
-    async function loadHistory() {
-      historyLoading.value = true; historyError.value = null
-      try {
-        const { historyPageNo, historyPageSize } = { historyPageNo: historyPage.value, historyPageSize: 20 }
-        const result = await historyApi.getHistoryList({ pageNo: historyPageNo, pageSize: historyPageSize })
-        const { list = [], total = 0 } = result || {}
-        // 按时间倒序排列
-        if (Array.isArray(list)) {
-          list.sort((a, b) => {
-            const timeA = new Date(a.createTime || a.matchTime || 0).getTime()
-            const timeB = new Date(b.createTime || b.matchTime || 0).getTime()
-            return timeB - timeA
-          })
-        }
-        historyList.value = list
-        historyTotal.value = total
-        historyHasMore.value = list.length >= historyPageSize
-      } catch (e) { historyError.value = e.message } finally { historyLoading.value = false }
-    }
-
-    async function refreshHistory() {
-      historyPage.value = 1
-      historyRefreshing.value = true
-      await loadHistory()
-      historyRefreshing.value = false
-    }
-
-    async function loadModels() {
-      modelsLoading.value = true; modelsError.value = null; modelStats.value = null
-      try {
-        const data = await historyApi.getModelList()
-        models.value = data.data || data || []
-      } catch (e) { modelsError.value = e.message } finally { modelsLoading.value = false }
-    }
-
-    async function loadModelStats(modelType) {
-      modelStatsLoading.value = true
-      try {
-        const data = await historyApi.getModelStats(modelType)
-        modelStats.value = data[0] || data
-      } catch (e) { /* ignore */ } finally { modelStatsLoading.value = false }
-    }
-
     // ====== 辅助函数 ======
     function formatDate(dateStr) {
       if (!dateStr) return '--'
@@ -508,70 +294,29 @@ export default {
       return score
     }
 
-    async function loadMoreHistory() {
-      if (!historyHasMore.value || historyLoading.value) return
-      const historyPageNo = historyPage.value
-      const historyPageSize = 20
-      historyLoading.value = true
-      try {
-        const result = await historyApi.getHistoryList({ pageNo: historyPageNo + 1, pageSize: historyPageSize })
-        const { list: newList = [] } = result || {}
-        historyList.value = [...historyList.value, ...newList]
-        historyPage.value = historyPageNo + 1
-        historyHasMore.value = newList.length >= historyPageSize
-      } catch (e) {
-        uni.showToast({ title: '加载失败', icon: 'none' })
-      } finally { historyLoading.value = false }
-    }
-
     function onToggleExpand(matchId) {
       expandedId.value = expandedId.value === matchId ? null : matchId
     }
     function onResultScrollToLower() {
       uni.showToast({ title: '没有更多赛果了', icon: 'none', duration: 1500 })
     }
-    function onHistoryScrollToLower() {
-      loadMoreHistory()
-    }
-    function onHistoryItemTap(record) {
-      const matchId = record && record.matchId
-      if (!matchId) return
-      uni.navigateTo({ url: `/pages/history-detail/index?id=${matchId}` })
-    }
     function onRefresh() {
       if (activeTab.value === 'live') loadLiveMatches()
       else if (activeTab.value === 'result') loadResults()
-      else if (activeTab.value === 'history') refreshHistory()
     }
     function onRetry() { loading.value = true; error.value = null; onRefresh() }
-    function safePercent(a, b) {
-      if (!b || b === 0) return 0
-      return Math.round((a / b) * 100)
-    }
-    function onModelTap(item) {
-      const modelType = item.modelType || item.id
-      loadModelStats(modelType)
-      historySubTab.value = 'models'
-    }
-    function onHistorySubTabChange(tab) {
-      historySubTab.value = tab
-      if (tab === 'models') loadModels()
-    }
     function onTabChange(tab) {
       if (tab === activeTab.value) return
       activeTab.value = tab
       if (tab === 'result') loadResults()
       else if (tab === 'live') loadLiveMatches()
-      else if (tab === 'history') loadHistory()
     }
 
     return {
-      loading, error, activeTab, showHistory,
+      loading, error, activeTab,
       liveMatches, results, expandedId,
-      historyList, historyLoading, historyError, historyTotal, historyHasMore, historyRefreshing, historySubTab,
-      models, modelsLoading, modelsError, modelStats, modelStatsLoading,
-      onToggleExpand, onResultScrollToLower, onHistoryScrollToLower, onHistoryItemTap,
-      onRefresh, onRetry, safePercent, onModelTap, onHistorySubTabChange, onTabChange
+      onToggleExpand, onResultScrollToLower,
+      onRefresh, onRetry, onTabChange
     }
   }
 }
@@ -682,58 +427,4 @@ export default {
 .odds-result { font-size: 18rpx; color: #ff3b30; font-weight: 800; line-height: 1.2; word-break: break-word; }
 .odds-odds { font-size: 14rpx; color: #667eea; font-weight: 700; }
 .bottom-placeholder { height: 240rpx; }
-
-/* History */
-.history-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f8f9fb; min-height: 0; }
-.history-sub-tabs { display: flex; background: #fff; border-bottom: 1rpx solid #f0f0f0; padding: 0 12rpx; }
-.sub-tab-item { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16rpx 0; position: relative; }
-.sub-tab-text { font-size: 26rpx; color: #666; font-weight: 500; }
-.sub-tab-item.active .sub-tab-text { color: #667eea; font-weight: 600; }
-.sub-tab-item.active::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 40rpx; height: 3rpx; background: #667eea; border-radius: 1.5rpx; }
-.stats-bar { padding: 16rpx 24rpx; background: #f0f0f0; border-bottom: 1rpx solid #e8e8e8; }
-.stats-text { font-size: 24rpx; color: #999; font-weight: 500; }
-.history-list { flex: 1; height: 0; padding: 8rpx 12rpx 24rpx 12rpx; }
-.load-more { display: flex; align-items: center; justify-content: center; padding: 24rpx 0; gap: 8rpx; }
-.load-more-text { font-size: 24rpx; color: #999; }
-.no-more { display: flex; align-items: center; justify-content: center; padding: 24rpx 0; }
-.no-more-text { font-size: 24rpx; color: #ccc; }
-.loading-content { display: flex; flex-direction: column; align-items: center; gap: 16rpx; }
-.models-list { flex: 1; height: 0; padding: 12rpx 12rpx 24rpx 12rpx; }
-.model-item { background: #fff; border-radius: 12rpx; margin-bottom: 12rpx; padding: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,.06); border: 1rpx solid #f0f0f0; transition: all 0.2s ease; }
-.model-item:active { transform: translateY(-2rpx); box-shadow: 0 4rpx 12rpx rgba(0,0,0,.1); }
-.model-item-header { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; }
-.model-item-info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; }
-.model-item-name { font-size: 26rpx; color: #333; font-weight: 600; }
-.model-item-desc { font-size: 22rpx; color: #999; line-height: 1.4; }
-.model-arrow { font-size: 24rpx; color: #667eea; font-weight: 600; }
-
-/* Report */
-.report-wrapper { padding: 20rpx; }
-.back-btn { font-size: 24rpx; color: #667eea; padding: 12rpx 16rpx; margin-bottom: 20rpx; background: rgba(102,126,234,.1); border-radius: 6rpx; display: inline-block; font-weight: 500; }
-.report-header { text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12rpx; padding: 24rpx; color: #fff; margin-bottom: 24rpx; }
-.report-title { font-size: 32rpx; font-weight: 700; display: block; margin-bottom: 12rpx; }
-.report-model { font-size: 24rpx; display: block; margin-bottom: 8rpx; opacity: 0.9; }
-.report-date-row { display: flex; align-items: center; gap: 8rpx; justify-content: center; margin: 8rpx 0; }
-.report-date-label { font-size: 18rpx; opacity: 0.8; }
-.report-date { font-size: 20rpx; opacity: 0.9; }
-.report-note { font-size: 18rpx; opacity: 0.7; display: block; margin-top: 12rpx; font-style: italic; }
-.report-section { background: #fff; border-radius: 12rpx; padding: 20rpx; margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,.06); }
-.section-title-text { font-size: 24rpx; color: #333; font-weight: 600; margin-bottom: 16rpx; display: block; }
-.key-metrics { display: flex; gap: 12rpx; justify-content: space-between; }
-.metric-card { flex: 1; background: linear-gradient(135deg, #f0f4ff 0%, #f8f9fb 100%); border-radius: 10rpx; padding: 20rpx; display: flex; flex-direction: column; align-items: center; border: 1rpx solid #e8ebf5; }
-.metric-card.accuracy { background: linear-gradient(135deg, #fff0f0 0%, #fff5f5 100%); border-color: #ffe8e8; }
-.metric-value { font-size: 32rpx; font-weight: 800; color: #667eea; line-height: 1; margin-bottom: 8rpx; }
-.metric-card.accuracy .metric-value { color: #ff3b30; }
-.metric-label { font-size: 20rpx; color: #999; }
-.prediction-dist { gap: 16rpx; display: flex; flex-direction: column; }
-.dist-item { display: flex; align-items: center; gap: 12rpx; }
-.dist-label { font-size: 22rpx; color: #333; min-width: 60rpx; font-weight: 500; }
-.dist-bar { flex: 1; height: 24rpx; background: #f0f0f0; border-radius: 12rpx; overflow: hidden; }
-.dist-fill { height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); transition: width 0.3s ease; }
-.dist-value { font-size: 20rpx; color: #667eea; font-weight: 600; min-width: 50rpx; text-align: right; }
-.stats-table { gap: 12rpx; display: flex; flex-direction: column; }
-.table-row-item { display: flex; justify-content: space-between; padding: 12rpx 0; border-bottom: 1rpx solid #f0f0f0; }
-.table-row-item:last-child { border-bottom: none; }
-.table-label { font-size: 22rpx; color: #999; }
-.table-value { font-size: 22rpx; color: #333; font-weight: 600; }
 </style>

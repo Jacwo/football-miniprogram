@@ -164,7 +164,7 @@
                   </view>
                   <view class="record-amount-row">
                     <text class="record-amount">¥{{ record.totalAmount }}</text>
-                    <text v-if="record.status === 1 && record.bonus > 0" class="record-bonus">中奖 ¥{{ record.bonus }}</text>
+                    <text v-if="record.status === 1 && record.bonus > 0" class="record-bonus">命中 ¥{{ record.bonus }}</text>
                   </view>
                 </view>
               </view>
@@ -200,8 +200,8 @@
             </view>
           </view>
           <view class="amount-info">
-            <text class="amount-label">{{ totalBets }}注 / {{ totalAmount }}元</text>
-            <text v-if="totalBets > 0" class="bonus-text">预计奖金: {{ minBonus }}-{{ maxBonus }}元</text>
+            <text class="amount-label">{{ totalBets }}个方案 / {{ totalAmount }}元</text>
+            <text v-if="totalBets > 0" class="bonus-text">预计回报: {{ minBonus }}-{{ maxBonus }}元</text>
           </view>
           <view :class="['submit-btn', totalBets > 0 ? '' : 'disabled']" @tap="onSubmit">保存</view>
         </view>
@@ -549,7 +549,11 @@ export default {
           if (ids.length >= pt.min && pt.min <= maxPass) available.push(pt)
         }
       })
-      const validSelected = selectedPassTypes.value.filter(pt => available.some(a => a.value === pt))
+      let validSelected = selectedPassTypes.value.filter(pt => available.some(a => a.value === pt))
+      // 自动勾选：用户未手动选过关方式时，默认选中第一个可用项，保证保存按钮可用
+      if (validSelected.length === 0 && available.length > 0) {
+        validSelected = [available[0].value]
+      }
       const map = {}
       validSelected.forEach(pt => { map[pt] = true })
       return { available, selected: validSelected, map }
@@ -609,7 +613,7 @@ export default {
       if (matchIds.length < m) return { count: 0, bonusResults: [] }
       const matchPlayTypes = {}
       matchIds.forEach(mid => {
-        matchPlayTypes[mid] = {}
+        matchPlayTypes[mid] = {};
         (selectionsObj[mid] || []).forEach(sel => {
           if (!matchPlayTypes[mid][sel.type]) matchPlayTypes[mid][sel.type] = []
           matchPlayTypes[mid][sel.type].push(sel)
@@ -679,7 +683,7 @@ export default {
       if (matchIds.length < m) return 0
       const matchPlayTypes = {}
       matchIds.forEach(mid => {
-        matchPlayTypes[mid] = {}
+        matchPlayTypes[mid] = {};
         (selectionsObj[mid] || []).forEach(sel => {
           if (!matchPlayTypes[mid][sel.type]) matchPlayTypes[mid][sel.type] = []
           matchPlayTypes[mid][sel.type].push(sel)
@@ -783,7 +787,7 @@ export default {
     }
 
     function onAiRecommendTap(match) {
-      const userInfo = userStore.getUserInfo()
+      const userInfo = userStore.userInfo
       if (!userInfo || !userInfo.isVip) {
         uni.showModal({
           title: 'VIP专属功能',
@@ -925,7 +929,7 @@ export default {
         uni.showToast({ title: '请选择过关方式', icon: 'none' })
         return
       }
-      const userInfo = userStore.getUserInfo()
+      const userInfo = userStore.userInfo
       if (!userInfo || !userInfo.id) {
         uni.showToast({ title: '请先登录', icon: 'none' })
         return
@@ -972,7 +976,7 @@ export default {
       if (!userStore.checkLoginWithRedirect()) return
       recordsLoading.value = true
       try {
-        const userInfo = userStore.getUserInfo()
+        const userInfo = userStore.userInfo
         const res = await matchApi.getCalculatorRecords(userInfo.id)
         const raw = res.data || res || []
         records.value = raw.map(item => {
@@ -1539,9 +1543,8 @@ export default {
 
 /* 比分 */
 .crs-options { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2rpx; }
-.crs-grid { display: flex; flex-wrap: wrap; gap: 4rpx; }
+.crs-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4rpx; }
 .crs-item {
-  width: calc((100% - 16rpx) / 5);
   padding: 6rpx 2rpx;
   border-radius: 6rpx;
   display: flex; flex-direction: column; align-items: center;
@@ -1558,36 +1561,38 @@ export default {
 
 /* 单关一体边框 - 比分 */
 .crs-options.single-group { gap: 0; }
-.crs-options.single-group .crs-grid { gap: 0; overflow: hidden; }
+.crs-options.single-group .crs-grid { gap: 0; overflow: hidden; padding-top: 2rpx; }
 .crs-options.single-group .crs-item {
   border: 2rpx solid #f5222d;
   border-radius: 0;
   margin-right: -2rpx;
   margin-top: -2rpx;
 }
+.crs-options.single-group .crs-item:nth-child(5n) { margin-right: 0; }
 
-/* 总进球 */
-.ttg-options .opt-item { width: calc((100% - 16rpx) / 4); flex: none; }
-.ttg-options.single-group { gap: 0; }
+/* 总进球：一行4列 */
+.ttg-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4rpx; }
+.ttg-options .opt-item { flex: none; }
+.ttg-options.single-group { gap: 0; overflow: hidden; padding-bottom: 2rpx; }
 .ttg-options.single-group .opt-item {
   border: 2rpx solid #f5222d;
   border-radius: 0;
   margin-right: -2rpx;
   margin-bottom: -2rpx;
 }
-.ttg-options.single-group .opt-item:last-child { margin-right: 0; }
+.ttg-options.single-group .opt-item:nth-child(4n) { margin-right: 0; }
 
-/* 半全场 */
-.hafu-options { gap: 8rpx; }
-.hafu-options .opt-item { width: calc((100% - 16rpx) / 3); flex: none; }
-.hafu-options.single-group { gap: 0; }
+/* 半全场：一行3列 */
+.hafu-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8rpx; }
+.hafu-options .opt-item { flex: none; }
+.hafu-options.single-group { gap: 0; overflow: hidden; padding-bottom: 2rpx; }
 .hafu-options.single-group .opt-item {
   border: 2rpx solid #f5222d;
   border-radius: 0;
   margin-right: -2rpx;
   margin-bottom: -2rpx;
 }
-.hafu-options.single-group .opt-item:last-child { margin-right: 0; }
+.hafu-options.single-group .opt-item:nth-child(3n) { margin-right: 0; }
 
 .hafu-no-odds { flex: 1; display: flex; align-items: center; justify-content: center; padding-left: 4rpx; }
 .no-odds-text { font-size: 24rpx; color: #999; font-weight: 500; }

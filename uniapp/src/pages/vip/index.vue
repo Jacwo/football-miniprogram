@@ -3,8 +3,8 @@
     <!-- 头部 -->
     <view class="vip-header">
       <view class="header-badge">👑 VIP会员</view>
-      <view class="header-title">解锁更多精彩功能</view>
       <view class="header-desc">畅享比赛分析、情报查看、AI智能问答等特权</view>
+      <view class="header-title">解锁更多精彩功能</view>
       <view class="header-circles">
         <view class="circle c1"></view>
         <view class="circle c2"></view>
@@ -183,8 +183,6 @@ const benefits = [
   { icon: '🤖', title: 'AI分析', desc: '智能比赛预测', free: false },
   { icon: '🎯', title: '更多积分', desc: '每日积分加成', free: false },
   { icon: '💬', title: '专属客服', desc: '优先客服服务', free: false },
-  { icon: '🧠', title: 'AI问答', desc: '无限次AI对话', free: true },
-  { icon: '🔧', title: '自定义智能体', desc: '专属AI助手', free: false },
   { icon: '✨', title: '更多权益', desc: '持续更新中', free: false }
 ]
 
@@ -280,46 +278,51 @@ function onConfirmPurchase() {
 
 async function doWechatPay() {
   showActionSheet.value = false
-  uni.showLoading({ title: '支付中...' })
+  // 虚拟支付兼容性检查（iOS 不支持、基础库过低）
+  const support = payApi.checkVirtualPaySupport()
+  if (!support.supported) {
+    payApi.showVirtualPayUnsupportedModal(support.reason)
+    return
+  }
+  uni.showLoading({ title: '创建订单中...' })
   try {
-    // 1. wx.login 获取 code
+    // 1. wx.login 获取一次性 code
     const loginRes = await new Promise((resolve, reject) => {
       uni.login({ success: resolve, fail: reject })
     })
-    // 2. 创建 JSAPI 订单
-    const res = await payApi.createWxJsapiPay({
+    // 2. 创建虚拟支付订单
+    const order = await payApi.createVirtualPay({
       skuId: selectedPkg.value.id,
-      amount: Math.round(selectedPkg.value.price * 100),
       code: loginRes.code,
-      userId: userInfo.value?.id
-    })
-    const data = res.data || res
-    // 3. 调起支付
-    const payRes = await new Promise((resolve, reject) => {
-      uni.requestPayment({
-        timeStamp: data.timeStamp,
-        nonceStr: data.nonceStr,
-        package: data.packageValue || data.package,
-        signType: data.signType || 'RSA',
-        paySign: data.paySign,
-        success: resolve,
-        fail: reject
-      })
+      userId: userInfo.value?.id,
+      buyQuantity: 1,
+      attach: selectedPkg.value.typeName || 'VIP会员'
     })
     uni.hideLoading()
-    uni.showToast({ title: '支付成功', icon: 'success' })
-    loadUserInfo()
+    // 3. 调起虚拟支付（signData 原样传递）
+    await payApi.requestVirtualPayment(order)
+    // 4. 客户端支付完成，权益由后端异步发货，提示发放中并延迟刷新
+    uni.showToast({ title: '支付成功，权益发放中', icon: 'none', duration: 2500 })
     setTimeout(() => {
+      loadUserInfo()
       if (userStore.fetchUserInfo) userStore.fetchUserInfo()
-    }, 500)
+    }, 2000)
   } catch (e) {
     uni.hideLoading()
-    if (e.errMsg && e.errMsg.includes('cancel')) {
-      uni.showToast({ title: '已取消支付', icon: 'none' })
-    } else {
-      console.error('支付失败:', e)
-      uni.showToast({ title: e.message || '支付失败', icon: 'none' })
-    }
+    handleVirtualPayError(e)
+  }
+}
+
+function handleVirtualPayError(e) {
+  const errCode = e && e.errCode
+  if (errCode === -2) {
+    uni.showToast({ title: '已取消支付', icon: 'none' })
+  } else if (errCode === -15007 || errCode === -15005) {
+    uni.showToast({ title: '登录态已过期，请重试', icon: 'none' })
+  } else if (errCode === -15002) {
+    uni.showToast({ title: '订单异常，请重试', icon: 'none' })
+  } else {
+    payApi.showVirtualPayUnsupportedModal((e && (e.errMsg || e.message)) || '支付失败，请重试；如 iOS 无法支付可联系客服')
   }
 }
 
@@ -337,13 +340,13 @@ async function onConfirmCreditsRecharge() {
 <style scoped>
 .vip-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: #0d0d1f;
 }
 
 /* 头部 */
 .vip-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-  padding: 80rpx 32rpx 60rpx;
+  background: radial-gradient(130% 110% at 50% -10%, #34265f 0%, #1c1445 45%, #0d0d1f 100%);
+  padding: 40rpx 32rpx 44rpx;
   text-align: center;
   position: relative;
   overflow: hidden;
@@ -358,12 +361,18 @@ async function onConfirmCreditsRecharge() {
 .circle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  animation: floatY 6s ease-in-out infinite;
 }
 
-.c1 { width: 400rpx; height: 400rpx; top: -100rpx; right: -100rpx; background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%); }
-.c2 { width: 200rpx; height: 200rpx; bottom: -60rpx; left: -40rpx; }
-.c3 { width: 120rpx; height: 120rpx; top: 40rpx; right: 60rpx; }
+.c1 { width: 400rpx; height: 400rpx; top: -100rpx; right: -100rpx; background: radial-gradient(circle, rgba(249,231,184,0.14) 0%, transparent 70%); }
+.c2 { width: 200rpx; height: 200rpx; bottom: -60rpx; left: -40rpx; animation-delay: 1.5s; }
+.c3 { width: 120rpx; height: 120rpx; top: 40rpx; right: 60rpx; animation-delay: 3s; }
+
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-24rpx); }
+}
 
 .header-badge {
   display: inline-flex;
@@ -371,27 +380,43 @@ async function onConfirmCreditsRecharge() {
   gap: 8rpx;
   font-size: 22rpx;
   font-weight: 600;
-  color: #fff;
-  padding: 8rpx 20rpx;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(10rpx);
+  color: #f5dfa0;
+  padding: 8rpx 24rpx;
+  background: rgba(245, 223, 160, 0.08);
+  border: 1rpx solid rgba(245, 223, 160, 0.35);
   border-radius: 30rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 14rpx;
+  animation: badgeGlow 2.5s ease-in-out infinite;
+}
+
+@keyframes badgeGlow {
+  0%, 100% { box-shadow: 0 0 0 rgba(245, 223, 160, 0); }
+  50% { box-shadow: 0 0 24rpx rgba(245, 223, 160, 0.35); }
 }
 
 .header-title {
-  font-size: 48rpx;
+  font-size: 40rpx;
   font-weight: 800;
-  color: #fff;
-  letter-spacing: 2rpx;
-  margin-bottom: 12rpx;
-  text-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.15);
+  letter-spacing: 3rpx;
+  margin-top: 8rpx;
+  margin-bottom: 0;
+  background: linear-gradient(90deg, #f9e7b8 0%, #f0c869 40%, #fff6da 50%, #f0c869 60%, #f9e7b8 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shine 3s linear infinite;
+}
+
+@keyframes shine {
+  to { background-position: -200% 0; }
 }
 
 .header-desc {
-  font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.9);
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.55);
   font-weight: 500;
+  letter-spacing: 1rpx;
 }
 
 /* 权益 */
@@ -401,51 +426,77 @@ async function onConfirmCreditsRecharge() {
 
 .section-title {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #333;
+  font-weight: 700;
+  color: #f0e6d2;
   margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.section-title::before {
+  content: '';
+  width: 8rpx;
+  height: 26rpx;
+  border-radius: 4rpx;
+  background: linear-gradient(180deg, #f9e7b8, #e6b84c);
 }
 
 .benefits-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12rpx;
 }
 
 .benefit-card {
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 24rpx 20rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 16rpx;
+  padding: 20rpx 12rpx;
   position: relative;
   text-align: center;
+  transition: all 0.3s;
+}
+
+.benefit-card:active {
+  transform: scale(0.97);
 }
 
 .benefit-icon {
-  font-size: 40rpx;
-  margin-bottom: 12rpx;
+  width: 56rpx;
+  height: 56rpx;
+  margin: 0 auto 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  background: linear-gradient(135deg, rgba(249, 231, 184, 0.18), rgba(230, 184, 76, 0.18));
+  border: 1rpx solid rgba(245, 223, 160, 0.25);
+  border-radius: 16rpx;
 }
 
 .benefit-title {
-  font-size: 26rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  color: #333;
-  margin-bottom: 6rpx;
+  color: #f5f0e6;
+  margin-bottom: 4rpx;
 }
 
 .benefit-desc {
-  font-size: 22rpx;
-  color: #999;
+  font-size: 18rpx;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .benefit-badge {
   position: absolute;
-  top: 8rpx;
-  right: 8rpx;
+  top: 12rpx;
+  right: 12rpx;
   font-size: 18rpx;
-  color: #52c41a;
-  padding: 2rpx 10rpx;
-  background: rgba(82, 196, 26, 0.1);
-  border-radius: 6rpx;
+  color: #ffd66b;
+  padding: 2rpx 12rpx;
+  background: rgba(255, 214, 107, 0.12);
+  border: 1rpx solid rgba(255, 214, 107, 0.3);
+  border-radius: 8rpx;
 }
 
 /* VIP状态卡 */
@@ -453,40 +504,63 @@ async function onConfirmCreditsRecharge() {
   display: flex;
   align-items: center;
   margin: 0 24rpx 24rpx;
-  padding: 24rpx;
-  background: linear-gradient(135deg, #ffd700 0%, #ffb347 50%, #ff8c00 100%);
-  border-radius: 16rpx;
+  padding: 26rpx 24rpx;
+  background: linear-gradient(135deg, rgba(52, 38, 95, 0.9), rgba(26, 20, 64, 0.9));
+  border: 1rpx solid rgba(245, 223, 160, 0.35);
+  border-radius: 20rpx;
   gap: 16rpx;
-  box-shadow: 0 4rpx 16rpx rgba(255, 140, 0, 0.3);
+  box-shadow: 0 8rpx 32rpx rgba(230, 184, 76, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.status-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: sweep 3s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  to { left: 160%; }
 }
 
 .status-icon-wrap {
   font-size: 48rpx;
+  filter: drop-shadow(0 0 12rpx rgba(245, 223, 160, 0.6));
 }
 
 .status-info {
   flex: 1;
+  position: relative;
+  z-index: 1;
 }
 
 .status-title {
   font-size: 28rpx;
   font-weight: 700;
-  color: #333;
+  color: #f9e7b8;
 }
 
 .status-expire {
   font-size: 22rpx;
-  color: #999;
+  color: rgba(255, 255, 255, 0.55);
   margin-top: 4rpx;
 }
 
 .status-renew {
-  padding: 12rpx 28rpx;
-  background: linear-gradient(135deg, #faad14 0%, #ffc53d 100%);
-  color: #fff;
+  padding: 12rpx 30rpx;
+  background: linear-gradient(135deg, #f5dfa0 0%, #e6b84c 100%);
+  color: #3a2c08;
   font-size: 24rpx;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: 30rpx;
+  position: relative;
+  z-index: 1;
 }
 
 /* 套餐 */
@@ -495,29 +569,28 @@ async function onConfirmCreditsRecharge() {
   flex-direction: column;
   align-items: center;
   padding: 60rpx 0;
-  color: #999;
+  color: rgba(255, 255, 255, 0.5);
   font-size: 26rpx;
   gap: 16rpx;
 }
 
 .pkg-list {
   display: flex;
-  gap: 20rpx;
+  gap: 18rpx;
 }
 
 .pkg-card {
   flex: 1;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
   border-radius: 24rpx;
-  padding: 28rpx 16rpx;
+  padding: 30rpx 16rpx;
   position: relative;
-  border: 3rpx solid transparent;
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
   overflow: hidden;
 }
 
@@ -526,14 +599,16 @@ async function onConfirmCreditsRecharge() {
   position: absolute;
   top: 0; left: 0; right: 0;
   height: 6rpx;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, #f9e7b8 0%, #e6b84c 100%);
   opacity: 0;
   transition: opacity 0.3s;
 }
 
 .pkg-card.selected {
-  border-color: #667eea;
-  box-shadow: 0 8rpx 32rpx rgba(102, 126, 234, 0.25);
+  border-color: rgba(245, 223, 160, 0.9);
+  background: linear-gradient(160deg, rgba(245, 223, 160, 0.14), rgba(230, 184, 76, 0.06));
+  box-shadow: 0 10rpx 36rpx rgba(230, 184, 76, 0.22);
+  transform: translateY(-6rpx);
 }
 
 .pkg-card.selected::before {
@@ -542,8 +617,10 @@ async function onConfirmCreditsRecharge() {
 
 .pkg-card.popular {
   transform: scale(1.05);
-  border-color: #ff6a88;
-  box-shadow: 0 12rpx 40rpx rgba(255, 106, 136, 0.2);
+}
+
+.pkg-card.selected.popular {
+  transform: scale(1.05) translateY(-6rpx);
 }
 
 .pkg-card.popular::before {
@@ -566,13 +643,13 @@ async function onConfirmCreditsRecharge() {
 .pkg-type {
   font-size: 32rpx;
   font-weight: 700;
-  color: #333;
+  color: #f5f0e6;
   min-width: 120rpx;
 }
 
 .pkg-duration {
   font-size: 22rpx;
-  color: #999;
+  color: rgba(255, 255, 255, 0.45);
   min-width: 80rpx;
 }
 
@@ -582,22 +659,23 @@ async function onConfirmCreditsRecharge() {
   align-items: baseline;
 }
 
-.price-symbol { font-size: 24rpx; color: #ff6b6b; }
-.price-num { font-size: 44rpx; font-weight: 700; color: #ff6b6b; line-height: 1; }
-.price-unit { font-size: 22rpx; color: #999; }
+.price-symbol { font-size: 24rpx; color: #f0c869; }
+.price-num { font-size: 44rpx; font-weight: 800; color: #f0c869; line-height: 1; text-shadow: 0 0 16rpx rgba(240, 200, 105, 0.45); }
+.price-unit { font-size: 22rpx; color: rgba(255, 255, 255, 0.45); }
 
 .pkg-save {
   font-size: 20rpx;
-  color: #fff;
-  background: #ff6b6b;
-  padding: 4rpx 12rpx;
+  color: #3a2c08;
+  background: linear-gradient(135deg, #f5dfa0 0%, #e6b84c 100%);
+  padding: 4rpx 14rpx;
   border-radius: 10rpx;
   white-space: nowrap;
+  font-weight: 600;
 }
 
 .pkg-monthly {
   font-size: 20rpx;
-  color: #999;
+  color: rgba(255, 255, 255, 0.4);
   white-space: nowrap;
 }
 
@@ -609,30 +687,61 @@ async function onConfirmCreditsRecharge() {
 }
 
 .purchase-btn {
-  height: 88rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 44rpx;
+  height: 92rpx;
+  background: linear-gradient(135deg, #f6df9d 0%, #e6b84c 50%, #d9a83a 100%);
+  border-radius: 46rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: #3a2c08;
   font-size: 32rpx;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+  position: relative;
+  overflow: hidden;
+  animation: btnGlow 2.5s ease-in-out infinite;
+}
+
+@keyframes btnGlow {
+  0%, 100% { box-shadow: 0 10rpx 30rpx rgba(230, 184, 76, 0.3); }
+  50% { box-shadow: 0 10rpx 44rpx rgba(230, 184, 76, 0.55); }
+}
+
+.purchase-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-20deg);
+  animation: btnShine 2.8s ease-in-out infinite;
+}
+
+@keyframes btnShine {
+  to { left: 130%; }
 }
 
 .purchase-btn.disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+}
+
+.purchase-btn.disabled::after,
+.purchase-btn.disabled {
+  animation: none;
 }
 
 /* FAQ */
 .faq-list {
-  background: #fff;
-  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 20rpx;
   overflow: hidden;
 }
 
 .faq-item {
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
 }
 
 .faq-item:last-child { border-bottom: none; }
@@ -646,13 +755,13 @@ async function onConfirmCreditsRecharge() {
 
 .faq-q-text {
   font-size: 26rpx;
-  color: #333;
+  color: #f5f0e6;
   font-weight: 500;
 }
 
 .faq-arrow {
   font-size: 28rpx;
-  color: #ccc;
+  color: rgba(255, 255, 255, 0.35);
   transition: transform 0.3s;
   transform: rotate(90deg);
 }
@@ -663,7 +772,7 @@ async function onConfirmCreditsRecharge() {
 
 .faq-a {
   font-size: 24rpx;
-  color: #999;
+  color: rgba(255, 255, 255, 0.5);
   padding: 0 20rpx 24rpx;
   line-height: 1.6;
 }
@@ -675,8 +784,8 @@ async function onConfirmCreditsRecharge() {
 /* 弹窗通用 */
 .loading-spinner {
   width: 40rpx; height: 40rpx;
-  border: 3rpx solid #f0f0f0;
-  border-top-color: #667eea;
+  border: 3rpx solid rgba(255, 255, 255, 0.15);
+  border-top-color: #f0c869;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

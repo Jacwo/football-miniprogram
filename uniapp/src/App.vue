@@ -13,10 +13,6 @@ export default {
   },
   onLaunch() {
     this.initSystemInfo()
-    // 延迟加载远程 tabBar 图标
-    setTimeout(() => {
-      this.loadRemoteTabBarIcons()
-    }, 1000)
   },
   methods: {
     initSystemInfo() {
@@ -30,66 +26,6 @@ export default {
         this.globalData.statusBarHeight = 20
         this.globalData.navBarHeight = 64
       }
-    },
-
-    // tabBar 图标配置（远程地址）
-    tabBarIcons: [
-      { index: 0, iconPath: 'https://ai-football.cn/10.png', selectedIconPath: 'https://ai-football.cn/5.png' },
-      { index: 1, iconPath: 'https://ai-football.cn/6.png', selectedIconPath: 'https://ai-football.cn/1.png' },
-      { index: 2, iconPath: 'https://ai-football.cn/7.png', selectedIconPath: 'https://ai-football.cn/2.png' },
-      { index: 3, iconPath: 'https://ai-football.cn/8.png', selectedIconPath: 'https://ai-football.cn/3.png' },
-      { index: 4, iconPath: 'https://ai-football.cn/9.png', selectedIconPath: 'https://ai-football.cn/4.png' }
-    ],
-
-    loadRemoteTabBarIcons() {
-      // #ifdef MP-WEIXIN
-      const cacheKey = 'tabBarIconsCache'
-      const cachedIcons = uni.getStorageSync(cacheKey)
-
-      this.tabBarIcons.forEach(item => {
-        if (cachedIcons && cachedIcons[item.index]) {
-          const cached = cachedIcons[item.index]
-          uni.setTabBarItem({
-            index: item.index,
-            iconPath: cached.iconPath,
-            selectedIconPath: cached.selectedIconPath
-          })
-          return
-        }
-
-        Promise.all([
-          this.downloadFile(item.iconPath),
-          this.downloadFile(item.selectedIconPath)
-        ]).then(([iconPath, selectedIconPath]) => {
-          if (iconPath || selectedIconPath) {
-            const updateData = {}
-            if (iconPath) updateData.iconPath = iconPath
-            if (selectedIconPath) updateData.selectedIconPath = selectedIconPath
-
-            uni.setTabBarItem({ index: item.index, ...updateData })
-
-            const allCache = uni.getStorageSync(cacheKey) || {}
-            allCache[item.index] = {
-              iconPath: iconPath || item.iconPath,
-              selectedIconPath: selectedIconPath || item.selectedIconPath
-            }
-            uni.setStorageSync(cacheKey, allCache)
-          }
-        }).catch(err => {
-          console.log('tabBar 图标加载失败:', err)
-        })
-      })
-      // #endif
-    },
-
-    downloadFile(url) {
-      return new Promise((resolve) => {
-        uni.downloadFile({
-          url,
-          success: (res) => res.statusCode === 200 ? resolve(res.tempFilePath) : resolve(null),
-          fail: () => resolve(null)
-        })
-      })
     }
   }
 }

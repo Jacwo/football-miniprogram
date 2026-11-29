@@ -5,8 +5,8 @@ export function getSessionList(userId) {
   return get(`/api/chat/sessions/${userId}`, {}, { showLoading: false })
 }
 
-export function createSession(data) {
-  return post('/api/chat/session/create', data)
+export function createSession(matchId, userId) {
+  return post(`/api/chat/session/create?matchId=${matchId}&userId=${userId}`)
 }
 
 export function getSessionDetail(id) {

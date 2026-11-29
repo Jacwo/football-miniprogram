@@ -32,7 +32,10 @@
           <view class="popular-badge" v-if="pkg.popular">热销</view>
           <view class="pkg-points">{{ pkg.points }}</view>
           <view class="pkg-unit">积分</view>
-          <view class="pkg-price">¥{{ pkg.price }}</view>
+          <view class="pkg-price-row">
+            <text class="pkg-price">¥{{ pkg.price }}</text>
+            <text class="pkg-original-price" v-if="pkg.originalPrice && pkg.originalPrice > pkg.price">¥{{ pkg.originalPrice }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -152,8 +155,10 @@ async function loadSkuList() {
     if (list && list.length > 0) {
       packages.value = list.map(item => ({
         id: item.id,
-        points: item.points || item.credits,
-        price: item.price ? (item.price / 100) : 0,
+        // 积分数量：优先 points/credits，兼容 validDays（积分存在该字段），兜底从名称解析
+        points: item.points || item.credits || item.validDays || parseInt(item.name) || 0,
+        price: item.priceYuan != null ? parseFloat(item.priceYuan) : (item.price ? item.price / 100 : 0),
+        originalPrice: item.originalPriceYuan != null ? parseFloat(item.originalPriceYuan) : (item.originalPrice ? item.originalPrice / 100 : null),
         popular: item.isPopular || item.popular || false
       }))
     } else {
@@ -180,46 +185,51 @@ function onConfirmPurchase() {
 
 async function doWechatPay() {
   showActionSheet.value = false
-  uni.showLoading({ title: '支付中...' })
+  // 虚拟支付兼容性检查（iOS 不支持、基础库过低）
+  const support = payApi.checkVirtualPaySupport()
+  if (!support.supported) {
+    payApi.showVirtualPayUnsupportedModal(support.reason)
+    return
+  }
+  uni.showLoading({ title: '创建订单中...' })
   try {
-    // 1. wx.login 获取 code
+    // 1. wx.login 获取一次性 code
     const loginRes = await new Promise((resolve, reject) => {
       uni.login({ success: resolve, fail: reject })
     })
-    // 2. 创建 JSAPI 订单
-    const res = await payApi.createWxJsapiPay({
+    // 2. 创建虚拟支付订单
+    const order = await payApi.createVirtualPay({
       skuId: selectedPkg.value.id,
-      amount: Math.round(selectedPkg.value.price * 100),
       code: loginRes.code,
-      userId: userInfo.value?.id
-    })
-    const data = res.data || res
-    // 3. 调起支付
-    const payRes = await new Promise((resolve, reject) => {
-      uni.requestPayment({
-        timeStamp: data.timeStamp,
-        nonceStr: data.nonceStr,
-        package: data.packageValue || data.package,
-        signType: data.signType || 'RSA',
-        paySign: data.paySign,
-        success: resolve,
-        fail: reject
-      })
+      userId: userInfo.value?.id,
+      buyQuantity: 1,
+      attach: `积分充值${selectedPkg.value.points}`
     })
     uni.hideLoading()
-    uni.showToast({ title: '支付成功', icon: 'success' })
-    loadUserInfo()
+    // 3. 调起虚拟支付（signData 原样传递）
+    await payApi.requestVirtualPayment(order)
+    // 4. 客户端支付完成，权益由后端异步发货，提示发放中并延迟刷新
+    uni.showToast({ title: '支付成功，权益发放中', icon: 'none', duration: 2500 })
     setTimeout(() => {
+      loadUserInfo()
       if (userStore.fetchUserInfo) userStore.fetchUserInfo()
-    }, 500)
+    }, 2000)
   } catch (e) {
     uni.hideLoading()
-    if (e.errMsg && e.errMsg.includes('cancel')) {
-      uni.showToast({ title: '已取消支付', icon: 'none' })
-    } else {
-      console.error('支付失败:', e)
-      uni.showToast({ title: e.message || '支付失败', icon: 'none' })
-    }
+    handleVirtualPayError(e)
+  }
+}
+
+function handleVirtualPayError(e) {
+  const errCode = e && e.errCode
+  if (errCode === -2) {
+    uni.showToast({ title: '已取消支付', icon: 'none' })
+  } else if (errCode === -15007 || errCode === -15005) {
+    uni.showToast({ title: '登录态已过期，请重试', icon: 'none' })
+  } else if (errCode === -15002) {
+    uni.showToast({ title: '订单异常，请重试', icon: 'none' })
+  } else {
+    payApi.showVirtualPayUnsupportedModal((e && (e.errMsg || e.message)) || '支付失败，请重试；如 iOS 无法支付可联系客服')
   }
 }
 
@@ -241,8 +251,47 @@ function onHideCsPopup() {
 
 /* 头部 */
 .header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 40rpx 24rpx 36rpx;
+  background: linear-gradient(120deg, #667eea 0%, #764ba2 30%, #8e5cf6 50%, #764ba2 70%, #667eea 100%);
+  background-size: 300% 100%;
+  animation: gradientShift 8s linear infinite;
+  padding: 60rpx 24rpx 70rpx;
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes gradientShift {
+  to { background-position: 300% 0; }
+}
+
+.header::before,
+.header::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.header::before {
+  width: 360rpx;
+  height: 360rpx;
+  top: -140rpx;
+  right: -100rpx;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+  animation: floatOrb 6s ease-in-out infinite;
+}
+
+.header::after {
+  width: 220rpx;
+  height: 220rpx;
+  bottom: -100rpx;
+  left: -60rpx;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
+  animation: floatOrb 7s ease-in-out 1.5s infinite;
+}
+
+@keyframes floatOrb {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-16rpx, 20rpx); }
 }
 
 .header-content {
@@ -261,16 +310,24 @@ function onHideCsPopup() {
   font-size: 36rpx;
   font-weight: 700;
   color: #fff;
+  letter-spacing: 2rpx;
 }
 
 .credits-balance {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  padding: 10rpx 20rpx;
+  padding: 10rpx 22rpx;
   background: rgba(255, 255, 255, 0.2);
+  border: 1rpx solid rgba(255, 255, 255, 0.35);
   border-radius: 30rpx;
   backdrop-filter: blur(10rpx);
+  animation: balancePulse 2.5s ease-in-out infinite;
+}
+
+@keyframes balancePulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+  50% { box-shadow: 0 0 20rpx rgba(255, 255, 255, 0.3); }
 }
 
 .balance-icon {
@@ -285,7 +342,8 @@ function onHideCsPopup() {
 
 .header-desc {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 1rpx;
 }
 
 /* 套餐区域 */
@@ -295,9 +353,20 @@ function onHideCsPopup() {
 
 .section-title {
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 700;
   color: #333;
   margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.section-title::before {
+  content: '';
+  width: 8rpx;
+  height: 26rpx;
+  border-radius: 4rpx;
+  background: linear-gradient(180deg, #667eea, #764ba2);
 }
 
 .package-loading {
@@ -317,21 +386,46 @@ function onHideCsPopup() {
 
 .package-card {
   background: #fff;
-  border-radius: 16rpx;
-  padding: 30rpx 20rpx;
+  border-radius: 24rpx;
+  padding: 34rpx 20rpx;
   text-align: center;
   position: relative;
-  border: 2rpx solid transparent;
-  transition: all 0.2s;
+  border: 2rpx solid rgba(102, 126, 234, 0);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4rpx 16rpx rgba(31, 45, 97, 0.06);
+  overflow: hidden;
 }
 
 .package-card.selected {
   border-color: #667eea;
-  box-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.25);
+  background: linear-gradient(160deg, #f3f5ff 0%, #ffffff 60%);
+  box-shadow: 0 12rpx 36rpx rgba(102, 126, 234, 0.28);
+  transform: translateY(-6rpx) scale(1.02);
+}
+
+.package-card.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 700;
+  border-radius: 0 22rpx 0 16rpx;
 }
 
 .package-card.popular {
-  transform: scale(1.05);
+  border-color: rgba(255, 138, 66, 0.45);
+}
+
+.package-card.popular.selected {
+  border-color: #667eea;
 }
 
 .popular-badge {
@@ -347,13 +441,20 @@ function onHideCsPopup() {
 }
 
 .pkg-points {
-  font-size: 48rpx;
-  font-weight: 700;
+  font-size: 52rpx;
+  font-weight: 800;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   line-height: 1.2;
+  text-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.18);
+}
+
+.package-card.selected .pkg-points {
+  background: linear-gradient(135deg, #8e5cf6 0%, #5a3fd8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 .pkg-unit {
@@ -362,10 +463,23 @@ function onHideCsPopup() {
   margin: 6rpx 0 16rpx;
 }
 
+.pkg-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10rpx;
+}
+
 .pkg-price {
   font-size: 32rpx;
   font-weight: 700;
   color: #ff6b6b;
+}
+
+.pkg-original-price {
+  font-size: 22rpx;
+  color: #bbb;
+  text-decoration: line-through;
 }
 
 /* 积分用途 */
@@ -387,14 +501,15 @@ function onHideCsPopup() {
 }
 
 .usage-icon {
-  width: 60rpx;
-  height: 60rpx;
+  width: 64rpx;
+  height: 64rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 36rpx;
-  background: #f8f9fc;
-  border-radius: 12rpx;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.12), rgba(118, 75, 162, 0.12));
+  border: 1rpx solid rgba(102, 126, 234, 0.15);
+  border-radius: 16rpx;
   flex-shrink: 0;
 }
 
@@ -417,19 +532,54 @@ function onHideCsPopup() {
 }
 
 .recharge-btn {
-  height: 88rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 44rpx;
+  height: 92rpx;
+  background: linear-gradient(120deg, #667eea 0%, #764ba2 50%, #8e5cf6 100%);
+  background-size: 200% 100%;
+  animation: btnGradient 4s linear infinite;
+  border-radius: 46rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   font-size: 32rpx;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10rpx 30rpx rgba(102, 126, 234, 0.4);
+  transition: transform 0.15s;
+}
+
+@keyframes btnGradient {
+  to { background-position: 200% 0; }
+}
+
+.recharge-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: btnShine 2.8s ease-in-out infinite;
+}
+
+@keyframes btnShine {
+  to { left: 130%; }
+}
+
+.recharge-btn:active {
+  transform: scale(0.97);
 }
 
 .recharge-btn.disabled {
   opacity: 0.5;
+}
+
+.recharge-btn.disabled::after {
+  animation: none;
 }
 
 .bottom-placeholder {

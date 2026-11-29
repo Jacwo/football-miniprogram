@@ -49,11 +49,6 @@
             <text class="match-count">{{ group.matches.length }}场</text>
           </view>
           <view class="weekday-right">
-            <view v-if="showCalculator && groupIndex === 0" class="lobster-ai-btn" @tap.stop="onLobsterAI">
-              <text class="lobster-ai-icon">👑</text>
-              <text class="lobster-ai-text">AI问答</text>
-              <view class="ai-vip-tag">VIP</view>
-            </view>
             <text class="toggle-icon" :class="{ collapsed: collapsedGroups[groupIndex] }"></text>
           </view>
         </view>
@@ -124,6 +119,8 @@ export default {
       loadAnnouncements()
     })
 
+    let unlockCheckedOnce = false
+
     onShow(() => {
       // 同步 tabBar 选中状态
       // #ifdef MP-WEIXIN
@@ -135,6 +132,11 @@ export default {
       // #endif
 
       checkVipStatus()
+      // 从详情/分析页返回时刷新解锁状态（首次进入由 loadMatches 内部触发，跳过避免重复请求）
+      if (unlockCheckedOnce && userStore.getIsLoggedIn && matches.value.length) {
+        batchCheckUnlockStatus(matches.value)
+      }
+      unlockCheckedOnce = true
       const app = getApp()
       if (app?.globalData?.pendingAnalysisMatch && userStore.getIsLoggedIn) {
         const pendingMatch = app.globalData.pendingAnalysisMatch
@@ -339,15 +341,11 @@ export default {
       // 记录移动事件
     }
 
-    function onLobsterAI() {
-      uni.navigateTo({ url: '/pages/ai-chat/index' })
-    }
-
     return {
       matches, groupedMatches, loading, error, collapsedGroups,
       showCalculator, announcements, calculatorX, calculatorY,
       loadMatches, onToggleGroup, onMatchTap, onAnalyze,
-      onCalculator, onCalculatorMove, onLobsterAI
+      onCalculator, onCalculatorMove
     }
   }
 }
@@ -545,46 +543,6 @@ export default {
   gap: 36rpx;
 }
 
-/* 龙虾AI问答按钮 */
-.lobster-ai-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 8rpx 10rpx 8rpx 18rpx;
-  background: linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%);
-  border: 2rpx solid #ffc069;
-  border-radius: 28rpx;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.12), inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
-  transition: all 0.2s;
-}
-
-.lobster-ai-btn:active {
-  transform: scale(0.95);
-  box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.1), inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
-}
-
-.lobster-ai-icon {
-  font-size: 24rpx;
-}
-
-.lobster-ai-text {
-  font-size: 23rpx;
-  color: #613400;
-  font-weight: 700;
-}
-
-.ai-vip-tag {
-  padding: 4rpx 14rpx;
-  font-size: 18rpx;
-  color: #fff;
-  font-weight: 800;
-  background: linear-gradient(135deg, #d4a843 0%, #b8860b 100%);
-  border-radius: 20rpx;
-  box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.2);
-  letter-spacing: 2rpx;
-}
-
 .toggle-icon {
   width: 18rpx;
   height: 18rpx;
@@ -604,16 +562,10 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 12rpx;
-  transition: all 0.3s ease;
-  opacity: 1;
-  max-height: 9999rpx;
 }
 
 .match-items.hidden {
-  max-height: 0;
-  padding: 0 16rpx;
-  opacity: 0;
-  overflow: hidden;
+  display: none;
 }
 
 /* 安全区域 */

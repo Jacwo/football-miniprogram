@@ -1,5 +1,9 @@
 // utils/markdown.js - Markdown 解析工具（基于 marked）
-import { marked } from 'marked'
+// 注意：marked 2.x 的 ESM 构建只有 default 导出，且 lexer 挂在默认导出上，
+// 不能写 import { marked } from 'marked'（会得到 undefined）
+import * as markedModule from 'marked'
+
+const marked = markedModule.default || markedModule.marked || markedModule
 
 /**
  * 预处理 Markdown —— 修复 AI 流式输出缺少换行的问题
@@ -18,16 +22,25 @@ function preprocessMarkdown(md) {
   text = text.replace(/(\|[^\n|]{0,80})\|([^|\n][^|\n]{10,}\s*(?:###|---|\*\*))$/gm, '$1\n$2')
   // 用 || 双管道拆分挤在一起的表格行
   text = _splitSquishedTables(text)
-  // 分隔线处理
-  const lines = text.split('\n')
-  text = lines.map(line => {
-    const trimmed = line.trim()
-    if (trimmed.startsWith('|')) return line
-    if (/^-{3,}\s*$/.test(trimmed)) return '---'
-    return line
-  }).join('\n')
-  text = text.replace(/([^\n|:])---/g, '$1\n\n---')
-  text = text.replace(/^---/gm, '\n---\n')
+  // 标题后无空格修复：##推荐 → ## 推荐
+  text = text.replace(/^(#{1,6})([^#\s])/gm, '$1 $2')
+  // 表格前自动补空行（前一行是普通文字时），让紧贴正文的表格能被识别
+  text = _insertBlankBeforeTables(text)
+  // 分隔线处理（跳过代码块内部，避免破坏代码内容）
+  {
+    const dashLines = []
+    let inFence = false
+    for (const line of text.split('\n')) {
+      const trimmed = line.trim()
+      if (/^(```|~~~)/.test(trimmed)) { inFence = !inFence; dashLines.push(line); continue }
+      if (inFence) { dashLines.push(line); continue }
+      if (trimmed.startsWith('|')) { dashLines.push(line); continue }
+      let out = line.replace(/([^\n|:-])-{3,}/g, '$1\n\n---')
+      if (/^-{3,}\s*$/.test(trimmed)) out = '\n---\n'
+      dashLines.push(out)
+    }
+    text = dashLines.join('\n')
+  }
   // 标题格式修复
   text = text.replace(/([^\n])###(\d+[.\-\d]*[.．、])/g, '$1\n\n### $2')
   text = text.replace(/^###(\d+[.\-\d]*[.．、])/gm, '### $1')
@@ -62,6 +75,27 @@ function _splitSquishedTables(text) {
     return rows.join('\n')
   })
   return text
+}
+
+/**
+ * 在紧贴普通文字的表格行前插入空行（跳过代码块内部），
+ * 否则 marked 会把整个表格当成一个段落渲染成原始文本
+ */
+function _insertBlankBeforeTables(text) {
+  if (!text || !text.includes('|')) return text
+  const lines = text.split('\n')
+  const out = []
+  let inCodeBlock = false
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (/^(```|~~~)/.test(trimmed)) inCodeBlock = !inCodeBlock
+    if (!inCodeBlock) {
+      const prev = (out[out.length - 1] || '').trim()
+      if (trimmed.startsWith('|') && prev && !prev.startsWith('|')) out.push('')
+    }
+    out.push(line)
+  }
+  return out.join('\n')
 }
 
 export function parseMarkdown(markdown) {
@@ -123,17 +157,48 @@ function convertInlineTokens(tokens) {
   for (const token of tokens) {
     switch (token.type) {
       case 'text': children.push({ type: 'text', text: token.text }); break
-      case 'strong': children.push({ type: 'strong', text: token.text }); break
-      case 'em': children.push({ type: 'em', text: token.text }); break
+      case 'strong': children.push(..._splitNestedMark('strong', token.text)); break
+      case 'em': children.push(..._splitNestedMark('em', token.text)); break
       case 'codespan': children.push({ type: 'code-inline', text: token.text }); break
       case 'link': children.push({ type: 'link', text: token.text, url: token.href }); break
       case 'image': children.push({ type: 'text', text: token.title || token.text || '[图片]' }); break
       case 'br': children.push({ type: 'text', text: '\n' }); break
       case 'del': children.push({ type: 'text', text: token.text }); break
+      case 'escape': children.push({ type: 'text', text: token.text }); break
+      case 'html': children.push({ type: 'text', text: token.raw || token.text || '' }); break
       default: if (token.raw) children.push({ type: 'text', text: token.raw })
     }
   }
   return _extractStrongFromText(children)
+}
+
+/**
+ * 处理 ***粗斜体*** 等嵌套标记：marked 解析后 em.text 可能残留 **粗体**、strong.text 可能残留多余星号
+ */
+function _splitNestedMark(type, text) {
+  if (!text) return [{ type, text: '' }]
+  if (type === 'em' && text.includes('**')) {
+    const parts = []
+    const re = /\*\*([^*]+?)\*\*/g
+    let last = 0, m
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) parts.push({ type: 'em', text: text.slice(last, m.index) })
+      parts.push({ type: 'strong', text: m[1] })
+      last = m.index + m[0].length
+    }
+    if (parts.length) {
+      if (last < text.length) parts.push({ type: 'em', text: text.slice(last) })
+      return parts
+    }
+  }
+  if (type === 'strong' && text.includes('**')) {
+    return [{ type: 'strong', text: text.replace(/\*\*/g, '') }]
+  }
+  if (text.includes('**') || text.includes('*')) {
+    // 清理其他残留星号
+    return [{ type, text: text.replace(/\*+/g, '') }]
+  }
+  return [{ type, text }]
 }
 
 function _extractStrongFromText(children) {
@@ -169,20 +234,35 @@ function flattenBlockquoteTokens(tokens) {
         if (token.tokens) children.push(...convertInlineTokens(token.tokens))
         else children.push({ type: 'text', text: token.text || token.raw || '' })
         break
-      default: if (token.raw) children.push({ type: 'text', text: token.raw })
+      case 'list': {
+        // 引用内嵌套列表
+        const nested = convertListToken(token, 1)
+        nested.items.forEach((li, idx) => {
+          const marker = nested.type === 'ol' ? `${idx + 1}. ` : '• '
+          children.push({ type: 'text', text: '\n' + marker })
+          children.push(...li.children)
+        })
+        break
+      }
+      case 'space': break
+      default: if (token.raw && token.raw.trim()) children.push({ type: 'text', text: token.raw })
     }
   }
   return children.length ? children : [{ type: 'text', text: '' }]
 }
 
-function convertListToken(token) {
-  const items = token.items.map(item => ({ type: 'li', children: flattenListItemTokens(item.tokens) }))
+function convertListToken(token, depth = 0) {
+  const items = token.items.map(item => ({
+    type: 'li',
+    children: flattenListItemTokens(item.tokens, depth, item.task ? (item.checked ? '☑ ' : '☐ ') : '')
+  }))
   return { type: token.ordered ? 'ol' : 'ul', items }
 }
 
-function flattenListItemTokens(tokens) {
+function flattenListItemTokens(tokens, depth = 0, taskPrefix = '') {
   if (!tokens || !tokens.length) return [{ type: 'text', text: '' }]
   const children = []
+  if (taskPrefix) children.push({ type: 'text', text: taskPrefix })
   for (const token of tokens) {
     switch (token.type) {
       case 'text':
@@ -190,7 +270,18 @@ function flattenListItemTokens(tokens) {
         if (token.tokens) children.push(...convertInlineTokens(token.tokens))
         else children.push({ type: 'text', text: token.text || token.raw || '' })
         break
-      default: if (token.raw) children.push({ type: 'text', text: token.raw })
+      case 'list': {
+        // 嵌套列表：内联为带标记的子行展示
+        const nested = convertListToken(token, depth + 1)
+        nested.items.forEach((li, idx) => {
+          const marker = nested.type === 'ol' ? `${idx + 1}. ` : '◦ '
+          children.push({ type: 'text', text: '\n' + marker })
+          children.push(...li.children)
+        })
+        break
+      }
+      case 'space': break
+      default: if (token.raw && token.raw.trim()) children.push({ type: 'text', text: token.raw })
     }
   }
   return children.length ? children : [{ type: 'text', text: '' }]

@@ -42,7 +42,7 @@
       <view class="section">
         <text class="subtitle">5. 免责声明</text>
         <text class="paragraph">5.1 本程序按"现状"提供服务，不保证服务完全无错误、不间断、安全可靠，也不对预测结果的准确性、实用性做任何承诺。</text>
-        <text class="paragraph">5.2 您理解并同意：您基于本程序预测结果所做的任何决策（如投注、交易等）均属个人行为，风险自负，我们不对任何直接或间接损失承担责任。</text>
+        <text class="paragraph">5.2 您理解并同意：您基于本程序预测结果所做的任何决策（如方案参考、交易等）均属个人行为，风险自负，我们不对任何直接或间接损失承担责任。</text>
         <text class="paragraph">5.3 在法律允许范围内，我们不对因以下原因造成的损害承担责任：</text>
         <text class="paragraph list-item">· 不可抗力（如自然灾害、战争、政府行为等）；</text>
         <text class="paragraph list-item">· 网络服务异常、系统维护、设备故障等；</text>

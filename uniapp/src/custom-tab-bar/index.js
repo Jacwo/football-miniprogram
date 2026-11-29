@@ -15,12 +15,6 @@ Component({
         selectedIconPath: '/static/tabbar/match-active.png'
       },
       {
-        pagePath: '/pages/topic/topic',
-        text: '专题',
-        iconPath: '/static/tabbar/topic.png',
-        selectedIconPath: '/static/tabbar/topic-active.png'
-      },
-      {
         pagePath: '/pages/calculator-hall/index',
         text: '大厅',
         iconPath: '/static/tabbar/hall.png',
@@ -31,6 +25,13 @@ Component({
         text: '赛果',
         iconPath: '/static/tabbar/result.png',
         selectedIconPath: '/static/tabbar/result-active.png'
+      },
+      {
+        key: 'history',
+        pagePath: '/pages/prediction-history/index',
+        text: '历史',
+        iconPath: '/static/tabbar/topic.png',
+        selectedIconPath: '/static/tabbar/topic-active.png'
       },
       {
         pagePath: '/pages/profile/profile',
@@ -77,8 +78,9 @@ Component({
       try {
         const result = await matchApi.checkFeatures();
         const app = getApp();
+        // 默认显示历史tab，仅当后端明确返回 showHistory === false 时隐藏
         const showHistory = typeof result === 'object' && result !== null
-          ? !!result.showHistory
+          ? result.showHistory !== false
           : result === true;
         app.globalData.showHistory = showHistory;
         this.setData({ showHistory });

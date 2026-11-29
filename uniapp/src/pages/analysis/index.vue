@@ -56,7 +56,7 @@
       </view>
 
       <!-- 标签页导航 -->
-      <scroll-view scroll-x class="tabs-nav" :show-scrollbar="false">
+      <view class="tabs-nav">
         <view
           v-for="tab in tabs"
           :key="tab.key"
@@ -65,7 +65,7 @@
         >
           <text class="tab-text">{{ tab.name }}</text>
         </view>
-      </scroll-view>
+      </view>
 
       <!-- 标签页内容 -->
       <view class="tabs-content">
@@ -970,6 +970,9 @@ export default {
 .analysis-page {
   min-height: 100vh;
   background: linear-gradient(180deg, #f0f4f8 0%, #e8eef3 100%);
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* 加载 */
@@ -1088,14 +1091,14 @@ export default {
   border-radius: 16rpx;
   padding: 8rpx;
   box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
-  white-space: nowrap;
 }
 .tab-item {
-  flex-shrink: 0;
-  display: inline-flex;
-  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: center;
-  padding: 20rpx 24rpx;
+  justify-content: center;
+  padding: 18rpx 0;
   border-radius: 12rpx;
   transition: all 0.3s;
 }
@@ -1103,7 +1106,7 @@ export default {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 .tab-text {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #666;
 }
 .tab-item.active .tab-text {
@@ -1120,6 +1123,9 @@ export default {
   border-radius: 16rpx;
   padding: 24rpx;
   box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* 加载 & 空提示 */
@@ -1468,6 +1474,9 @@ export default {
   position: relative;
   padding: 24rpx;
   min-height: 200rpx;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 .info-body.masked {
   overflow: hidden;
@@ -1479,6 +1488,10 @@ export default {
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-all;
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+  max-width: 100%;
+  display: block;
 }
 .info-mask {
   position: absolute;
