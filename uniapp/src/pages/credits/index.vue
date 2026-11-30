@@ -14,6 +14,12 @@
       </view>
     </view>
 
+    <!-- 支付成功，权益发放中横幅 -->
+    <view v-if="delivering" class="deliver-banner">
+      <view class="deliver-spinner"></view>
+      <text class="deliver-text">支付成功，权益发放中，请稍候…</text>
+    </view>
+
     <!-- 套餐选择 -->
     <view class="section">
       <view class="section-title">选择充值套餐</view>
@@ -114,6 +120,7 @@ const pkgLoading = ref(true)
 const selectedPkg = ref(null)
 const showActionSheet = ref(false)
 const showCsPopup = ref(false)
+const delivering = ref(false)
 
 const usageList = [
   { icon: '🤖', title: 'AI分析', desc: '消耗积分获取AI智能分析结果' },
@@ -136,12 +143,9 @@ onLoad(() => {
 
 async function loadUserInfo() {
   try {
-    if (userStore.userInfo) {
-      userInfo.value = userStore.userInfo
-    } else {
-      const res = await userApi.getUserInfo()
-      userInfo.value = res.data || res
-    }
+    // 始终请求最新数据，避免本地缓存导致积分不刷新
+    const res = await userApi.getUserInfo(userInfo.value?.id)
+    userInfo.value = res.data || res
   } catch (e) {
     console.error('加载用户信息失败:', e)
   }
@@ -197,6 +201,8 @@ async function doWechatPay() {
     const loginRes = await new Promise((resolve, reject) => {
       uni.login({ success: resolve, fail: reject })
     })
+    // 支付发起前记录当前积分（发货很快时回调后再取会拿到已加积分的新值，导致到账检测失效）
+    const beforeBalance = Number(userInfo.value?.credits || userInfo.value?.points || userInfo.value?.balance || userInfo.value?.integral || 0)
     // 2. 创建虚拟支付订单
     const order = await payApi.createVirtualPay({
       skuId: selectedPkg.value.id,
@@ -208,23 +214,80 @@ async function doWechatPay() {
     uni.hideLoading()
     // 3. 调起虚拟支付（signData 原样传递）
     await payApi.requestVirtualPayment(order)
-    // 4. 客户端支付完成，权益由后端异步发货，提示发放中并延迟刷新
-    uni.showToast({ title: '支付成功，权益发放中', icon: 'none', duration: 2500 })
-    // 权益异步发放（iOS Apple IAP 回调可能较慢），轮询刷新用户信息
-    pollRefreshUserInfo()
+    // 4. 支付成功：页面横幅提示发放中，轮询订单状态/用户信息检测到账
+    delivering.value = true
+    pollRefreshUserInfo(beforeBalance, order && order.outTradeNo)
   } catch (e) {
     uni.hideLoading()
     handleVirtualPayError(e)
   }
 }
 
-// 权益异步发放，多次轮询刷新（2s/6s/12s/20s/30s）
-function pollRefreshUserInfo() {
+// 权益异步发放：轮询检测（2s/6s/12s/20s/30s）
+// 优先查订单状态（paid=true 服务端已补发权益），查询失败时回退到积分比对
+function pollRefreshUserInfo(beforeBalance, outTradeNo) {
   const delays = [2000, 6000, 12000, 20000, 30000]
-  delays.forEach(d => setTimeout(() => {
-    loadUserInfo()
-    if (userStore.fetchUserInfo) userStore.fetchUserInfo()
+  let finished = false
+  delays.forEach((d, i) => setTimeout(async () => {
+    if (finished) return
+    // 1) 订单状态查询
+    if (outTradeNo) {
+      try {
+        const st = await payApi.queryOrderStatus(outTradeNo)
+        if (st && st.paid) {
+          const info = await refreshUserInfo()
+          finished = true
+          delivering.value = false
+          const balance = info ? Number(info.credits || info.points || info.balance || info.integral || 0) : 0
+          const diff = balance - beforeBalance
+          const msg = diff > 0 ? `积分到账 +${diff}` : '积分已到账'
+          setTimeout(() => uni.showToast({ title: msg, icon: 'success', duration: 2500 }), 600)
+          return
+        }
+        if (st && [2, 3, 4].includes(st.status)) {
+          finished = true
+          delivering.value = false
+          uni.showModal({ title: '支付结果', content: `订单${st.statusName || '未成功'}，如有疑问请联系客服`, showCancel: false, confirmText: '知道了' })
+          return
+        }
+      } catch (e) { /* 订单查询失败（虚拟支付订单可能不适用此接口），退回积分比对 */ }
+    }
+    // 2) 兜底：用户信息积分比对
+    try {
+      const info = await refreshUserInfo()
+      if (info) {
+        const balance = Number(info.credits || info.points || info.balance || info.integral || 0)
+        if (balance > beforeBalance) {
+          finished = true
+          delivering.value = false
+          setTimeout(() => uni.showToast({ title: `积分到账 +${balance - beforeBalance}`, icon: 'success', duration: 2500 }), 600)
+          return
+        }
+      }
+    } catch (e) { /* 静默，下轮继续 */ }
+    // 全部轮询结束仍未到账
+    if (i === delays.length - 1) {
+      finished = true
+      delivering.value = false
+      uni.showModal({
+        title: '权益发放中',
+        content: '积分仍在发放确认中，一般1~5分钟内到账；如长时间未到账请联系客服。',
+        showCancel: false,
+        confirmText: '知道了'
+      })
+    }
   }, d))
+}
+
+// 拉取最新用户信息并同步页面/全局
+async function refreshUserInfo() {
+  const res = await userApi.getUserInfo(userInfo.value?.id)
+  const info = res.data || res
+  if (info) {
+    userInfo.value = info
+    if (userStore.fetchUserInfo) userStore.fetchUserInfo()
+  }
+  return info
 }
 
 function handleVirtualPayError(e) {
@@ -254,6 +317,35 @@ function onHideCsPopup() {
 .credits-page {
   min-height: 100vh;
   background: #f5f7fa;
+}
+
+/* 权益发放中横幅 */
+.deliver-banner {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 20rpx 24rpx 0;
+  padding: 20rpx 24rpx;
+  background: #eaf7ee;
+  border: 1rpx solid #bfe5cb;
+  border-radius: 14rpx;
+}
+.deliver-spinner {
+  width: 28rpx;
+  height: 28rpx;
+  border: 4rpx solid #bfe5cb;
+  border-top-color: #34a853;
+  border-radius: 50%;
+  animation: deliverSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes deliverSpin {
+  to { transform: rotate(360deg); }
+}
+.deliver-text {
+  font-size: 24rpx;
+  color: #2e7d43;
+  font-weight: 600;
 }
 
 /* 头部 */

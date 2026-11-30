@@ -1,5 +1,5 @@
 // api/pay.js - 支付接口
-import { post } from './index'
+import { get, post } from './index'
 
 export function createNativePayment(data) {
   return post('/api/pay/native', data)
@@ -20,6 +20,18 @@ export function createWxJsapiPay(data) {
 // data: { skuId, code(wx.login凭证), userId, buyQuantity?, attach?, amount?, productId?, env? }
 export function createVirtualPay(data) {
   return post('/api/pay/wx/virtual/create', data)
+}
+
+/**
+ * 查询订单支付状态（需要登录态，GET）
+ * outTradeNo: 创建订单接口返回的 data.outTradeNo（商户订单号）
+ * 返回 data: { orderNo, status, statusName, tradeState, paid, amount, payTime }
+ * paid=true 是判断支付成功的最可靠依据
+ * 注意：虚拟支付订单（payType=4）按文档不适用此接口，服务端可能返回订单不存在，
+ *       调用方需捕获异常并回退到其他判断方式
+ */
+export function queryOrderStatus(outTradeNo) {
+  return get(`/api/pay/wx/order/${outTradeNo}/status`, {}, { showLoading: false })
 }
 
 /**

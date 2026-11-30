@@ -32,6 +32,12 @@ export const useUserStore = defineStore('user', () => {
     uni.removeStorageSync('userInfo')
   }
 
+  // token 失效时，api 层只清了 storage；通过事件同步清理内存中的登录态，
+  // 否则登录页会误判"已登录"立即返回，造成登录页/个人中心来回跳
+  if (typeof uni.$on === 'function') {
+    uni.$on('auth:unauthorized', clearLoginState)
+  }
+
   function updateLocalUserInfo(data) {
     userInfo.value = { ...userInfo.value, ...data }
     uni.setStorageSync('userInfo', userInfo.value)

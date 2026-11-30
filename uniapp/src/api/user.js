@@ -13,8 +13,17 @@ export function logout() {
   return post('/api/user/logout', {}, { showLoading: false })
 }
 
-export function getUserInfo() {
-  return get('/api/user/info', {}, { showLoading: false })
+// 后端 /api/user/info 要求必传 id（POST，GET 会 405）
+// id 不传时自动从本地缓存的用户信息中取
+export function getUserInfo(id) {
+  let uid = id
+  if (uid == null) {
+    try {
+      const cached = uni.getStorageSync('userInfo')
+      uid = cached && cached.id
+    } catch (e) { /* 忽略 */ }
+  }
+  return post('/api/user/info', { id: uid != null ? uid : undefined, _t: Date.now() }, { showLoading: false })
 }
 
 export function getUserInfoById(id) {

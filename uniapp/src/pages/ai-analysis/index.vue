@@ -33,7 +33,8 @@
     <!-- 分析结果 -->
     <view v-else-if="analysisResult || streaming" class="result-wrapper">
       <view v-if="generateTime && !streaming" class="gen-time-bar">
-        <text class="gen-time">生成时间: {{ generateTime }}</text>
+        <view class="gen-time-dot"></view>
+        <text class="gen-time">生成时间 {{ generateTime }}</text>
       </view>
 
       <!-- 流式传输状态提示 -->
@@ -92,7 +93,7 @@
 
 <script>
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { post } from '@/api/index'
 import * as analysisApi from '@/api/analysis'
 import * as matchApi from '@/api/match'
@@ -121,11 +122,23 @@ export default {
         loadMatchInfo(options.matchId)
         startAnalysis(options.matchId)
       }
+      refreshAdminState()
+    })
+
+    onShow(() => {
+      // 登录态可能在进入页面前才写入，onShow 再刷新一次管理员状态
+      refreshAdminState()
+    })
+
+    // 兼容后端返回的 isAdmin 布尔字段和 role 字符串字段
+    function refreshAdminState() {
       const userInfo = getStorageSync('userInfo')
       if (userInfo) {
-        isAdmin.value = userInfo.role === 'admin' || userInfo.role === 'superadmin'
+        isAdmin.value = userInfo.isAdmin === true
+          || userInfo.role === 'admin'
+          || userInfo.role === 'superadmin'
       }
-    })
+    }
 
     async function loadMatchInfo(mid) {
       try {
@@ -239,7 +252,7 @@ export default {
     return {
       matchInfo, loading, error, streaming, analysisResult,
       generateTime, isAdmin,
-      onRetry, onCopy, onDelete, onTypingComplete,
+      onRetry, onCopy, onDelete, onTypingComplete, refreshAdminState,
     }
   },
 }
@@ -363,11 +376,28 @@ export default {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* 生成时间栏 */
+/* 生成时间栏：浅底胶囊 */
 .gen-time-bar {
-  padding: 18rpx 32rpx 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin: 20rpx 32rpx 0;
+  padding: 10rpx 22rpx;
+  background: #f5f7fb;
+  border-radius: 10rpx;
 }
-.gen-time { font-size: 22rpx; color: #bbb; }
+.gen-time-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #8fd694;
+  flex-shrink: 0;
+}
+.gen-time {
+  font-size: 22rpx;
+  color: #6b7280;
+  letter-spacing: 1rpx;
+}
 
 /* AI 生成免责声明（纯文字） */
 .ai-disclaimer {

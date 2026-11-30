@@ -92,17 +92,26 @@ function request(options) {
 /**
  * 处理未授权状态
  */
+let lastUnauthorizedAt = 0
+
 function handleUnauthorized() {
   uni.removeStorageSync('token')
   uni.removeStorageSync('userInfo')
+  // 通知 pinia store 同步清理内存登录态（否则登录页误判已登录会立即返回）
+  uni.$emit('auth:unauthorized')
 
-  // 跳转登录页
+  // 防抖：onShow 里多个并发请求同时 401 时只跳一次
+  const now = Date.now()
+  if (now - lastUnauthorizedAt < 1500) return
+  lastUnauthorizedAt = now
+
   const pages = getCurrentPages()
   const currentPage = pages[pages.length - 1]
   const currentRoute = currentPage ? currentPage.route : ''
 
   if (currentRoute !== 'pages/login/login') {
-    uni.navigateTo({ url: '/pages/login/login' })
+    // reLaunch 清空页面栈：避免登录页与业务页互相回跳形成死循环
+    uni.reLaunch({ url: '/pages/login/login' })
   }
 }
 
