@@ -81,7 +81,7 @@
       </view>
 
       <!-- 任务中心 - 仅在有未完成任务时显示 -->
-      <view v-if="isLoggedIn && userInfo && !userInfo.phone" class="task-section">
+      <view v-if="isLoggedIn && userInfo && (!userInfo.phone || friendRevivalAvailable)" class="task-section">
         <view class="task-header">
           <text class="task-title">任务中心</text>
           <text class="task-subtitle">完成任务领积分</text>
@@ -99,6 +99,22 @@
             </view>
             <view class="task-right">
               <text class="task-reward">+5积分</text>
+            </view>
+          </view>
+
+          <!-- 老友回归入口 -->
+          <view v-if="friendRevivalAvailable" class="task-item" @tap="onRevivalTap">
+            <view class="task-left">
+              <view class="task-icon-wrapper">
+                <text class="task-icon">🔥</text>
+              </view>
+              <view class="task-info">
+                <text class="task-name">老友回归</text>
+                <text class="task-desc">输入曾经的昵称，免费领7天VIP</text>
+              </view>
+            </view>
+            <view class="task-right">
+              <text class="task-reward">+7天VIP</text>
             </view>
           </view>
         </view>
@@ -363,6 +379,7 @@ export default {
     const bindLoading = ref(false)
     const newUserName = ref('')
     const updateNameLoading = ref(false)
+    const friendRevivalAvailable = ref(false)
     const version = '2.0.0'
 
     const userInfo = computed(() => userStore.getUserInfo)
@@ -394,7 +411,19 @@ export default {
       await updateUserState()
       loadUserMedals()
       checkFeatures()
+      checkFriendRevival()
     })
+
+    // 老友回归活动：仅当机会未使用时在任务中心展示入口
+    async function checkFriendRevival() {
+      if (!isLoggedIn.value) { friendRevivalAvailable.value = false; return }
+      try {
+        const data = await userApi.getFriendRevivalStatus()
+        friendRevivalAvailable.value = !!(data && !data.used)
+      } catch (e) { friendRevivalAvailable.value = false }
+    }
+
+    function onRevivalTap() { uni.navigateTo({ url: '/pages/friend-revival/index' }) }
 
     async function updateUserState() {
       if (!isLoggedIn.value) return
@@ -632,6 +661,7 @@ export default {
     return {
       userInfo, isLoggedIn, medals, wornMedals, acquiredMedals, topMedal,
       acquiredCount, vipExpireTimeStr, showMedalPopup, showVipButton, showAIChat,
+      friendRevivalAvailable,
       showPhonePopup, showNamePopup, bindPhone, bindCode, bindCountdown,
       sendingBindCode, bindLoading, newUserName, updateNameLoading,
       version, menuList,
@@ -640,7 +670,7 @@ export default {
       assistantPos, onAssistantTap, onAssistantDragStart, onAssistantDragMove, onAssistantDragEnd,
       onMedalTap, onVipBadgeTap, onTopMedalTap, onEditProfile, onCloseNamePopup, onConfirmUpdateName,
       onBindPhone, onClosePhonePopup, onSendBindCode, onConfirmBindPhone,
-      onMenuTap, onClearCache
+      onRevivalTap, onMenuTap, onClearCache
     }
   }
 }

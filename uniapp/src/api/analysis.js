@@ -30,6 +30,19 @@ export function getOddsData(matchId) {
 }
 
 /**
+ * 赔率变化趋势与赛果概率分析
+ * params: { teamType: 'home' | 'away', sampleSize: number, riseThreshold: number }
+ */
+export function getOddsTrendAnalysis(matchId, params = {}) {
+  const qs = Object.keys(params)
+    .filter(key => params[key] !== undefined && params[key] !== null && params[key] !== '')
+    .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+    .join('&')
+  const url = `/api/match/odds/trend/analysis/${matchId}${qs ? `?${qs}` : ''}`
+  return post(url, {}, { showLoading: false })
+}
+
+/**
  * 获取情报数据
  */
 export function getInformationData(matchId) {

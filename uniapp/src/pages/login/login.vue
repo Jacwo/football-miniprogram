@@ -143,7 +143,11 @@ export default {
     let navigateTimer = null
 
     onLoad(() => {
-      if (userStore.getIsLoggedIn) navigateBack()
+      // 双重校验：内存登录态 + storage 里确实存在 token 才返回；
+      // token 失效时 api 层清了 storage，此时不能自动返回（否则死循环）
+      if (userStore.getIsLoggedIn && uni.getStorageSync('token')) {
+        navigateBack()
+      }
     })
 
     onUnload(() => {

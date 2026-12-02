@@ -6,7 +6,17 @@ import * as userApi from '@/api/user'
 export const useUserStore = defineStore('user', () => {
   const token = ref(uni.getStorageSync('token') || null)
   const userInfo = ref(uni.getStorageSync('userInfo') || null)
-  const isLoggedIn = ref(!!token.value)
+  // 登录态以 storage 中的 token 为准实时判断（自愈式）：
+  // api 层 401 时只清 storage，这里每次访问都会重新读 storage，
+  // 内存状态永远不会"残留已登录"，从根上杜绝登录页/业务页来回跳
+  const isLoggedIn = computed(() => {
+    if (!token.value) return false
+    try {
+      return !!uni.getStorageSync('token')
+    } catch (e) {
+      return true
+    }
+  })
 
   // Getters
   const getToken = computed(() => token.value)
@@ -17,7 +27,6 @@ export const useUserStore = defineStore('user', () => {
   function setLoginState(newToken, newUserInfo) {
     token.value = newToken
     userInfo.value = newUserInfo || userInfo.value
-    isLoggedIn.value = true
     uni.setStorageSync('token', newToken)
     if (newUserInfo) {
       uni.setStorageSync('userInfo', newUserInfo)
@@ -27,15 +36,8 @@ export const useUserStore = defineStore('user', () => {
   function clearLoginState() {
     token.value = null
     userInfo.value = null
-    isLoggedIn.value = false
     uni.removeStorageSync('token')
     uni.removeStorageSync('userInfo')
-  }
-
-  // token 失效时，api 层只清了 storage；通过事件同步清理内存中的登录态，
-  // 否则登录页会误判"已登录"立即返回，造成登录页/个人中心来回跳
-  if (typeof uni.$on === 'function') {
-    uni.$on('auth:unauthorized', clearLoginState)
   }
 
   function updateLocalUserInfo(data) {

@@ -96,3 +96,13 @@ export function checkVipStatus(userId) {
 export function checkVip(userId) {
   return get(`/api/vip/check/${userId}`, { _t: Date.now() }, { showLoading: false })
 }
+
+// 老友回归活动：查询参与状态（used=true 机会已用，false 还可参与一次）
+export function getFriendRevivalStatus() {
+  return get('/api/friend-revival/status', { _t: Date.now() }, { showLoading: false })
+}
+
+// 老友回归活动：输入与当前昵称不同的名字，领取7天VIP（每用户仅一次机会）
+export function friendRevival(inputName) {
+  return post('/api/friend-revival/revive', { inputName }, { showLoading: false })
+}

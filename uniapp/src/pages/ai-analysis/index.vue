@@ -12,81 +12,100 @@
       </view>
     </view>
 
-    <!-- 加载状态 -->
-    <view v-if="loading" class="loading-wrapper">
-      <view class="loading-animation">
-        <view class="loading-dot"></view>
-        <view class="loading-dot"></view>
-        <view class="loading-dot"></view>
-      </view>
-      <text class="loading-text">AI 正在分析中...</text>
-      <text class="loading-tip">请稍候，这可能需要30秒钟</text>
-    </view>
-
-    <!-- 错误状态 -->
-    <view v-else-if="error" class="error-wrapper">
-      <view class="error-icon">!</view>
-      <text class="error-text">{{ error }}</text>
-      <view class="retry-btn" @tap="onRetry">重新分析</view>
-    </view>
-
-    <!-- 分析结果 -->
-    <view v-else-if="analysisResult || streaming" class="result-wrapper">
-      <view v-if="generateTime && !streaming" class="gen-time-bar">
-        <view class="gen-time-dot"></view>
-        <text class="gen-time">生成时间 {{ generateTime }}</text>
-      </view>
-
-      <!-- 流式传输状态提示 -->
-      <view v-if="streaming" class="streaming-bar">
-        <view class="streaming-indicator">
-          <view class="streaming-dot"></view>
-          <view class="streaming-dot"></view>
-          <view class="streaming-dot"></view>
+    <!-- 视图切换 + 操作栏 -->
+    <view class="action-bar">
+      <view class="view-tabs">
+        <view :class="['view-tab', { active: viewMode === 'ai' }]" @tap="switchView('ai')">
+          <text>AI分析</text>
         </view>
-        <text class="streaming-text">AI 正在生成分析...</text>
+        <view :class="['view-tab', { active: viewMode === 'trend' }]" @tap="switchView('trend')">
+          <text>趋势分析</text>
+        </view>
       </view>
-
-      <!-- 操作栏 -->
-      <view class="action-bar">
-        <view v-if="!streaming" class="action-btn" @tap="onCopy">
+      <view class="action-right">
+        <view v-if="viewMode === 'ai' && !streaming && analysisResult" class="action-btn" @tap="onCopy">
           <text>复制</text>
         </view>
-        <button v-if="!streaming" class="action-btn" open-type="share">
+        <button v-if="viewMode === 'ai' && !streaming && analysisResult" class="action-btn" open-type="share">
           <text>分享</text>
         </button>
-        <view v-if="isAdmin && !streaming" class="action-btn delete-btn" @tap="onDelete">
+        <view v-if="viewMode === 'ai' && isAdmin && !streaming && analysisResult" class="action-btn delete-btn" @tap="onDelete">
           <text>删除</text>
         </view>
       </view>
+    </view>
 
-      <!-- 内容区域 -->
-      <view class="content-card">
-        <view v-if="streaming && !analysisResult" class="stream-waiting">
-          <text class="waiting-text">等待AI响应...</text>
+    <!-- AI 分析内容 -->
+    <view v-if="viewMode === 'ai'" class="ai-view">
+      <!-- 加载状态 -->
+      <view v-if="loading" class="loading-wrapper">
+        <view class="loading-animation">
+          <view class="loading-dot"></view>
+          <view class="loading-dot"></view>
+          <view class="loading-dot"></view>
+        </view>
+        <text class="loading-text">AI 正在分析中...</text>
+        <text class="loading-tip">请稍候，这可能需要30秒钟</text>
+      </view>
+
+      <!-- 错误状态 -->
+      <view v-else-if="error" class="error-wrapper">
+        <view class="error-icon">!</view>
+        <text class="error-text">{{ error }}</text>
+        <view class="retry-btn" @tap="onRetry">重新分析</view>
+      </view>
+
+      <!-- 分析结果 -->
+      <view v-else-if="analysisResult || streaming" class="result-wrapper">
+        <view v-if="generateTime && !streaming" class="gen-time-bar">
+          <view class="gen-time-dot"></view>
+          <text class="gen-time">生成时间 {{ generateTime }}</text>
         </view>
 
-        <typing-text
-          v-if="streaming && analysisResult"
-          :text="analysisResult"
-          :typing="true"
-          :speed="30"
-          :show-cursor="true"
-          @complete="onTypingComplete"
-        />
+        <!-- 流式传输状态提示 -->
+        <view v-if="streaming" class="streaming-bar">
+          <view class="streaming-indicator">
+            <view class="streaming-dot"></view>
+            <view class="streaming-dot"></view>
+            <view class="streaming-dot"></view>
+          </view>
+          <text class="streaming-text">AI 正在生成分析...</text>
+        </view>
 
-        <markdown-viewer
-          v-if="!streaming && analysisResult"
-          :content="analysisResult"
-        />
+        <!-- 内容区域 -->
+        <view class="content-card">
+          <view v-if="streaming && !analysisResult" class="stream-waiting">
+            <text class="waiting-text">等待AI响应...</text>
+          </view>
+
+          <typing-text
+            v-if="streaming && analysisResult"
+            :text="analysisResult"
+            :typing="true"
+            :speed="30"
+            :show-cursor="true"
+            @complete="onTypingComplete"
+          />
+
+          <markdown-viewer
+            v-if="!streaming && analysisResult"
+            :content="analysisResult"
+          />
+        </view>
+
+        <!-- AI 生成免责声明 -->
+        <view class="ai-disclaimer">
+          <text>本内容由人工智能（AI）自动生成，仅供参考，不构成任何投注建议</text>
+        </view>
+
+        <view class="safe-bottom"></view>
       </view>
+    </view>
 
-      <!-- AI 生成免责声明 -->
-      <view class="ai-disclaimer">
-        <text>本内容由人工智能（AI）自动生成，仅供参考，不构成任何投注建议</text>
-      </view>
-
-      <view class="safe-bottom"></view>
+    <!-- 趋势分析 -->
+    <view v-if="viewMode === 'trend'" class="trend-panel-wrap">
+      <odds-trend-panel v-if="matchId" :match-id="matchId" />
+      <view v-else class="empty-tip"><text>缺少比赛 ID</text></view>
     </view>
   </view>
 </template>
@@ -99,13 +118,14 @@ import * as analysisApi from '@/api/analysis'
 import * as matchApi from '@/api/match'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
 import TypingText from '@/components/TypingText.vue'
+import OddsTrendPanel from '@/components/OddsTrendPanel.vue'
 
 const getStorageSync = (key) => {
   try { return uni.getStorageSync(key) } catch (e) { return null }
 }
 
 export default {
-  components: { MarkdownViewer, TypingText },
+  components: { MarkdownViewer, TypingText, OddsTrendPanel },
   setup() {
     const matchInfo = ref(null)
     const matchId = ref(null)
@@ -115,6 +135,7 @@ export default {
     const analysisResult = ref('')
     const generateTime = ref('')
     const isAdmin = ref(false)
+    const viewMode = ref('ai')
 
     onLoad((options) => {
       if (options?.matchId) {
@@ -138,6 +159,11 @@ export default {
           || userInfo.role === 'admin'
           || userInfo.role === 'superadmin'
       }
+    }
+
+    // 切换 AI 分析 / 趋势分析视图
+    function switchView(mode) {
+      viewMode.value = mode
     }
 
     async function loadMatchInfo(mid) {
@@ -250,9 +276,9 @@ export default {
     }
 
     return {
-      matchInfo, loading, error, streaming, analysisResult,
-      generateTime, isAdmin,
-      onRetry, onCopy, onDelete, onTypingComplete, refreshAdminState,
+      matchInfo, matchId, loading, error, streaming, analysisResult,
+      generateTime, isAdmin, viewMode,
+      onRetry, onCopy, onDelete, onTypingComplete, refreshAdminState, switchView,
     }
   },
 }
@@ -445,10 +471,41 @@ export default {
 .action-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 20rpx 24rpx;
   gap: 16rpx;
 }
+
+/* 视图切换 tabs */
+.view-tabs {
+  display: flex;
+  background: #fff;
+  border-radius: 28rpx;
+  padding: 4rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+.view-tab {
+  padding: 10rpx 26rpx;
+  border-radius: 24rpx;
+  font-size: 26rpx;
+  color: #666;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.view-tab.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.32);
+}
+
+.action-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
 .action-btn {
   background: #fff;
   padding: 12rpx 28rpx;
@@ -462,6 +519,12 @@ export default {
 .action-btn::after { display: none; }
 .action-btn:active { opacity: 0.8; }
 .delete-btn { color: #ff4444; }
+
+/* 趋势面板容器 */
+.trend-panel-wrap {
+  display: block;
+  padding: 8rpx 24rpx 24rpx;
+}
 
 /* 内容卡片 */
 .content-card {

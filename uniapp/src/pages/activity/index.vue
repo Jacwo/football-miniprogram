@@ -45,48 +45,52 @@
       <scroll-view class="group-list" scroll-y v-else>
         <view class="group-card" v-for="group in filteredGroups" :key="group.id" @click="onGroupTap(group)">
           <view class="card-header">
-            <view class="card-status" :class="group.role === 'creator' ? 'creator' : 'joiner'">
-              {{ group.role === 'creator' ? '我发起的' : '已加入' }}
+            <view class="role-badge" :class="group.role">
+              {{ group.role === 'creator' ? '我发起的' : '我加入的' }}
             </view>
-            <view class="card-state-badge" :class="group.isExpired ? 'expired' : group.isCompleted ? 'done' : 'active'">
-              {{ group.isExpired ? '已过期' : group.isCompleted ? '已完成' : '进行中' }}
+            <view class="state-badge" :class="group.stateClass">
+              {{ group.stateText }}
             </view>
           </view>
 
-          <!-- 团长信息 -->
+          <!-- 团长行 -->
           <view class="leader-row">
             <view class="leader-avatar">{{ group.leaderName?.[0] || '团' }}</view>
             <view class="leader-info">
-              <text class="leader-name">{{ group.leaderName || '团长' }}</text>
-              <text class="leader-label">团长</text>
+              <text class="leader-name">{{ group.leaderName || '团长' }}的{{ group.totalCount }}人团</text>
+              <text class="leader-time">发起于 {{ group.createTime }}</text>
             </view>
           </view>
 
-          <!-- 标题和进度 -->
-          <view class="card-title">{{ group.title || '拼团' }}</view>
+          <!-- 成员槽位 -->
+          <view class="slots-row">
+            <view
+              v-for="(slot, idx) in group.slots"
+              :key="idx"
+              class="slot"
+              :class="{ joined: slot.joined, 'is-leader': slot.isLeader }"
+            >
+              <view class="slot-avatar">
+                <text v-if="slot.joined" class="slot-text">{{ slot.name?.[0] }}</text>
+                <text v-else class="slot-text empty">+</text>
+              </view>
+              <text class="slot-tag" v-if="slot.isLeader">团长</text>
+              <text class="slot-name" v-else-if="slot.joined">{{ slot.name }}</text>
+              <text class="slot-name empty" v-else>待加入</text>
+            </view>
+          </view>
+
+          <!-- 进度 -->
           <view class="progress-section">
             <view class="progress-bar">
               <view class="progress-fill" :style="{ width: group.progressPercent + '%' }"></view>
             </view>
-            <view class="progress-text">{{ group.currentCount }}/{{ group.totalCount }}人</view>
+            <text class="progress-text">{{ group.currentCount }}/{{ group.totalCount }}人</text>
           </view>
 
-          <!-- 成员头像 -->
-          <view class="member-row">
-            <view class="member-avatar" v-for="(member, i) in group.memberAvatars?.slice(0, 5)" :key="i">
-              {{ member?.[0] || '?' }}
-            </view>
-            <view class="member-more" v-if="group.memberAvatars?.length > 5">
-              +{{ group.memberAvatars.length - 5 }}
-            </view>
-          </view>
-
-          <!-- 底部操作 -->
+          <!-- 底部 -->
           <view class="card-footer">
-            <view class="footer-reward">
-              <text class="reward-icon">🎁</text>
-              <text class="reward-text">{{ group.rewardPoints || 0 }}积分</text>
-            </view>
+            <text class="footer-expire">{{ group.expireTime }} 截止</text>
             <view class="footer-action" :class="group.actionClass">
               {{ group.actionText }}
             </view>
@@ -154,11 +158,22 @@ onLoad(() => {
 })
 
 async function loadGroups() {
+  const userInfo = userStore.userInfo
+  if (!userInfo || !userInfo.id) {
+    error.value = '请先登录'
+    loading.value = false
+    return
+  }
   loading.value = true
   error.value = null
   try {
-    const res = await groupbuyApi.getMyGroupList()
-    const list = res.data || res || []
+    const res = await groupbuyApi.getMyGroupList(userInfo.id)
+    // 兼容多种返回结构：数组 / {list} / {records} / 分页对象
+    let list = res.data || res || []
+    if (!Array.isArray(list)) {
+      list = list && (list.list || list.records || list.rows || list.items) || []
+    }
+    if (!Array.isArray(list)) list = []
     groups.value = updateGroupDisplay(list)
     loading.value = false
   } catch (e) {
@@ -169,17 +184,29 @@ async function loadGroups() {
 }
 
 function updateGroupDisplay(list) {
+  const myId = userStore.userInfo?.id
   return list.map(g => {
-    const currentCount = g.currentCount || g.memberCount || 0
-    const totalCount = g.totalCount || g.groupSize || 2
+    const members = Array.isArray(g.members) ? g.members : []
+    // 字段兼容：后端为 currentSize/groupSize（MyBatis分页 records 结构）
+    const currentCount = g.currentSize || g.currentCount || g.memberCount || members.length || 0
+    const totalCount = g.groupSize || g.totalCount || 2
     const progressPercent = Math.min(Math.round((currentCount / totalCount) * 100), 100)
-    const isExpired = g.status === 'expired' || g.isExpired
-    const isCompleted = currentCount >= totalCount
+
+    // 拼团成功：successTime 有值或人数已满
+    const success = !!g.successTime || currentCount >= totalCount
+    // 已过期：未成功且超过过期时间（后端 expireTime 格式 yyyy-MM-dd HH:mm:ss，iOS 需转 / ）
+    let isExpired = false
+    if (!success && g.expireTime) {
+      try {
+        isExpired = new Date(String(g.expireTime).replace(/-/g, '/')).getTime() < Date.now()
+      } catch (e) { /* 时间解析失败按未过期处理 */ }
+    }
+    const isCompleted = success
 
     let actionText = '等待中'
     let actionClass = ''
     if (isCompleted) {
-      actionText = '已完成'
+      actionText = g.rewardDistributed ? '奖励已发放' : '已完成'
       actionClass = 'done'
     } else if (isExpired) {
       actionText = '已过期'
@@ -189,9 +216,27 @@ function updateGroupDisplay(list) {
       actionClass = 'active'
     }
 
-    const memberAvatars = (g.members || []).map(m =>
-      typeof m === 'string' ? m : (m.nickName || m.name || m.userName || '')
-    )
+    // 我的角色：团长 / 成员（按 leaderId 与当前用户 id 匹配）
+    const role = (myId && g.leaderId && String(g.leaderId) === String(myId)) ? 'creator' : 'joiner'
+
+    // 状态徽章：优先后端 statusDesc
+    const stateText = isExpired ? '已过期' : (g.statusDesc || (isCompleted ? '拼团成功' : '进行中'))
+    const stateClass = isExpired ? 'expired' : (isCompleted ? 'done' : 'active')
+
+    // 成员槽位（按成团人数渲染，空槽显示 +）
+    const slots = Array.from({ length: totalCount }, (_, idx) => {
+      const m = members[idx]
+      if (m) {
+        const name = typeof m === 'string' ? m : (m.userName || m.nickName || m.name || '')
+        return {
+          joined: true,
+          name,
+          isLeader: !!(myId && m.userId && String(m.userId) === String(g.leaderId))
+            || m.isLeader === 1
+        }
+      }
+      return { joined: false, name: '', isLeader: false }
+    })
 
     return {
       ...g,
@@ -200,9 +245,12 @@ function updateGroupDisplay(list) {
       progressPercent,
       isExpired,
       isCompleted,
+      role,
+      stateText,
+      stateClass,
       actionText,
       actionClass,
-      memberAvatars
+      slots
     }
   })
 }
@@ -220,7 +268,10 @@ async function onConfirmCreate() {
   if (creating.value) return
   creating.value = true
   try {
-    await groupbuyApi.createGroupBuy({ groupSize: selectedSize.value })
+    await groupbuyApi.createGroupBuy({
+      groupSize: selectedSize.value,
+      userId: userStore.userInfo?.id
+    })
     showCreateModal.value = false
     uni.showToast({ title: '创建成功', icon: 'success' })
     loadGroups()
@@ -379,40 +430,41 @@ function onGroupTap(group) {
   margin-bottom: 18rpx;
 }
 
-.card-status {
+.role-badge {
   font-size: 22rpx;
   padding: 4rpx 16rpx;
   border-radius: 6rpx;
   font-weight: 600;
 }
 
-.card-status.creator {
+.role-badge.creator {
   background: rgba(255, 140, 66, 0.12);
   color: #FF8C42;
 }
 
-.card-status.joiner {
+.role-badge.joiner {
   background: rgba(102, 126, 234, 0.12);
   color: #667eea;
 }
 
-.card-state-badge {
+.state-badge {
   font-size: 20rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 6rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  font-weight: 600;
 }
 
-.card-state-badge.active {
+.state-badge.active {
+  background: rgba(255, 140, 66, 0.12);
+  color: #FF8C42;
+}
+
+.state-badge.done {
   background: rgba(82, 196, 26, 0.12);
   color: #52c41a;
 }
 
-.card-state-badge.done {
-  background: rgba(102, 126, 234, 0.12);
-  color: #667eea;
-}
-
-.card-state-badge.expired {
+.state-badge.expired {
   background: rgba(153, 153, 153, 0.12);
   color: #999;
 }
@@ -421,49 +473,121 @@ function onGroupTap(group) {
   display: flex;
   align-items: center;
   gap: 14rpx;
-  margin-bottom: 14rpx;
+  margin-bottom: 16rpx;
 }
 
 .leader-avatar {
-  width: 56rpx;
-  height: 56rpx;
+  width: 60rpx;
+  height: 60rpx;
   background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
+  flex-shrink: 0;
+}
+
+.leader-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  min-width: 0;
 }
 
 .leader-name {
   font-size: 26rpx;
   font-weight: 600;
   color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.leader-label {
+.leader-time {
   font-size: 20rpx;
-  color: #FF8C42;
-  margin-left: 10rpx;
-  padding: 2rpx 10rpx;
-  background: rgba(255, 140, 66, 0.1);
-  border-radius: 4rpx;
+  color: #bbb;
 }
 
-.card-title {
-  font-size: 28rpx;
+.slots-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 18rpx;
+  flex-wrap: wrap;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  width: 88rpx;
+}
+
+.slot-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slot.joined .slot-avatar {
+  background: linear-gradient(135deg, #FFA94D 0%, #FF8C42 100%);
+  border: none;
+}
+
+.slot.joined.is-leader .slot-avatar {
+  box-shadow: 0 0 0 4rpx rgba(255, 140, 66, 0.35);
+}
+
+.slot-avatar .slot-text {
+  color: #fff;
+  font-size: 26rpx;
   font-weight: 600;
-  color: #1a1a1a;
-  margin-bottom: 16rpx;
+}
+
+.slot:not(.joined) .slot-avatar {
+  background: #f7f8fa;
+  border: 2rpx dashed #d8dce5;
+}
+
+.slot-avatar .slot-text.empty {
+  color: #c0c5d0;
+  font-size: 34rpx;
+  font-weight: 400;
+}
+
+.slot-tag {
+  font-size: 18rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%);
+  padding: 0 12rpx;
+  border-radius: 14rpx;
+  line-height: 28rpx;
+}
+
+.slot-name {
+  font-size: 18rpx;
+  color: #666;
+  max-width: 88rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-name.empty {
+  color: #c0c5d0;
 }
 
 .progress-section {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  margin-bottom: 18rpx;
+  margin-bottom: 16rpx;
 }
 
 .progress-bar {
@@ -489,37 +613,6 @@ function onGroupTap(group) {
   text-align: right;
 }
 
-.member-row {
-  display: flex;
-  gap: 12rpx;
-  margin-bottom: 18rpx;
-}
-
-.member-avatar {
-  width: 52rpx;
-  height: 52rpx;
-  background: linear-gradient(135deg, #FFA94D 0%, #FF8C42 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 20rpx;
-  font-weight: 600;
-}
-
-.member-more {
-  width: 52rpx;
-  height: 52rpx;
-  background: #f0f0f0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  font-size: 20rpx;
-}
-
 .card-footer {
   display: flex;
   justify-content: space-between;
@@ -528,20 +621,9 @@ function onGroupTap(group) {
   border-top: 1rpx solid #f5f5f5;
 }
 
-.footer-reward {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.reward-icon {
-  font-size: 28rpx;
-}
-
-.reward-text {
-  font-size: 24rpx;
-  color: #FF8C42;
-  font-weight: 600;
+.footer-expire {
+  font-size: 22rpx;
+  color: #bbb;
 }
 
 .footer-action {

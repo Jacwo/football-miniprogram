@@ -14,24 +14,42 @@
 
     <!-- 主内容 -->
     <view v-else class="main-content">
-      <!-- 页面头部 -->
-      <view class="page-header">
-        <text class="page-title">💎 积分明细</text>
-        <text class="page-desc">查看积分变动历史</text>
+      <!-- 顶部余额卡片 -->
+      <view class="summary-card">
+        <view class="summary-deco circle-1"></view>
+        <view class="summary-deco circle-2"></view>
+        <view class="summary-row">
+          <view class="summary-left">
+            <text class="summary-label">当前积分</text>
+            <text class="summary-value">{{ currentPoints }}</text>
+          </view>
+          <view class="summary-badge">
+            <text class="summary-badge-icon">💎</text>
+          </view>
+        </view>
       </view>
 
       <!-- 筛选类型 -->
-      <scroll-view class="type-filter" scroll-x>
-        <view
-          v-for="item in typeOptions"
-          :key="item.value"
-          class="filter-item"
-          :class="{ active: selectedType === item.value }"
-          @tap="onTypeChange(item.value)"
+      <view class="filter-bar">
+        <scroll-view
+          class="type-filter"
+          scroll-x
+          :show-scrollbar="false"
+          :scroll-into-view="scrollIntoId"
+          scroll-with-animation
         >
-          <text class="filter-label">{{ item.label }}</text>
-        </view>
-      </scroll-view>
+          <view
+            v-for="(item, index) in typeOptions"
+            :key="item.value"
+            :id="'tab-' + index"
+            class="filter-item"
+            :class="{ active: selectedType === item.value }"
+            @tap="onTypeChange(item.value, index)"
+          >
+            <text class="filter-label">{{ item.label }}</text>
+          </view>
+        </scroll-view>
+      </view>
 
       <!-- 空状态 -->
       <view v-if="details.length === 0" class="empty-state">
@@ -42,31 +60,36 @@
 
       <!-- 明细列表 -->
       <scroll-view v-else class="details-scroll" scroll-y @scrolltolower="onLoadMore">
-        <view v-for="item in details" :key="item.id" class="detail-item">
-          <view class="item-left">
-            <view class="item-icon">
-              <text>{{ getTypeIcon(item.changeType) }}</text>
+        <view class="list-card">
+          <view v-for="(item, index) in details" :key="item.id" class="detail-item" :class="{ divided: index > 0 }">
+            <view class="item-left">
+              <view class="item-icon" :class="item.changeClass">
+                <text>{{ getTypeIcon(item.changeType) }}</text>
+              </view>
+              <view class="item-info">
+                <text class="item-type">{{ item.changeTypeDesc }}</text>
+                <text class="item-time">{{ item.displayTime }}</text>
+              </view>
             </view>
-            <view class="item-info">
-              <text class="item-type">{{ item.changeTypeDesc }}</text>
-              <text class="item-time">{{ item.displayTime }}</text>
-            </view>
-          </view>
 
-          <view class="item-right">
-            <text class="item-change" :class="item.changeClass">{{ item.displayChange }}</text>
-            <text class="item-after">结余 {{ item.pointAfter }}</text>
+            <view class="item-right">
+              <text class="item-change" :class="item.changeClass">{{ item.displayChange }}</text>
+              <text class="item-after">结余 {{ item.pointAfter }}</text>
+            </view>
           </view>
         </view>
 
         <!-- 加载中提示 -->
         <view v-if="loading && details.length > 0" class="loading-more">
+          <view class="loading-spinner small"></view>
           <text>加载中...</text>
         </view>
 
         <!-- 已加载全部 -->
         <view v-else-if="!hasMore && details.length > 0" class="end-tip">
+          <view class="end-line"></view>
           <text>已加载全部</text>
+          <view class="end-line"></view>
         </view>
 
         <!-- 底部占位 -->
@@ -77,7 +100,7 @@
 </template>
 
 <script>
-import { ref, reactive } from 'vue'
+import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import * as userApi from '@/api/user'
@@ -116,6 +139,12 @@ export default {
     const pageSize = 20
     const hasMore = ref(true)
     const selectedType = ref('')
+    const scrollIntoId = ref('tab-0')
+
+    const currentPoints = computed(() => {
+      const info = userStore.getUserInfo
+      return (info && info.point != null) ? info.point : 0
+    })
 
     function formatTime(timeStr) {
       if (!timeStr) return ''
@@ -130,7 +159,8 @@ export default {
     function getTypeIcon(changeType) {
       const iconMap = {
         'DEDUCT_MATCH': '📊', 'DEDUCT_INFO': '🔍', 'SIGN': '📅',
-        'REGISTER': '🎁', 'BIND_PHONE': '📱'
+        'SYSTEM_OFFER': '💠', 'REGISTER': '🎁', 'BIND_PHONE': '📱',
+        'GROUP_BUY_LEADER': '👑', 'GROUP_BUY_MEMBER': '🤝', 'FIRST_RENAME': '✏️'
       }
       return iconMap[changeType] || '💎'
     }
@@ -176,8 +206,9 @@ export default {
       }
     }
 
-    function onTypeChange(type) {
+    function onTypeChange(type, index) {
       selectedType.value = type
+      scrollIntoId.value = 'tab-' + index
       pageNum.value = 1
       details.value = []
       loadDetails()
@@ -198,7 +229,7 @@ export default {
     })
 
     return {
-      details, loading, error, hasMore, selectedType,
+      details, loading, error, hasMore, selectedType, currentPoints,
       typeOptions, getTypeIcon,
       loadDetails, onTypeChange, onLoadMore, onRetry
     }
@@ -209,7 +240,7 @@ export default {
 <style scoped>
 .detail-page {
   height: 100vh;
-  background: linear-gradient(180deg, #f8f9fb 0%, #f5f7fa 100%);
+  background: #f5f6fa;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -231,6 +262,13 @@ export default {
   border-top-color: #667eea;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+
+.loading-spinner.small {
+  width: 32rpx;
+  height: 32rpx;
+  border-width: 3rpx;
+  margin-right: 12rpx;
 }
 
 @keyframes spin {
@@ -260,57 +298,110 @@ export default {
   overflow: hidden;
 }
 
-/* 页面头部 */
-.page-header {
+/* 顶部余额卡片 */
+.summary-card {
+  position: relative;
+  margin: 20rpx 24rpx 8rpx;
+  padding: 36rpx 36rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 24rpx;
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.28);
+}
+
+.summary-deco {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.summary-deco.circle-1 {
+  width: 220rpx;
+  height: 220rpx;
+  right: -60rpx;
+  top: -80rpx;
+}
+
+.summary-deco.circle-2 {
+  width: 120rpx;
+  height: 120rpx;
+  right: 120rpx;
+  bottom: -50rpx;
+}
+
+.summary-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary-left {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 32rpx 24rpx;
-  color: #fff;
-  box-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.2);
 }
 
-.page-title {
-  font-size: 36rpx;
-  color: #fff;
-  font-weight: 700;
-  margin-bottom: 8rpx;
-  letter-spacing: 0.5rpx;
-}
-
-.page-desc {
+.summary-label {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.8);
-  font-weight: 400;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 10rpx;
+}
+
+.summary-value {
+  font-size: 64rpx;
+  font-weight: 700;
+  font-family: 'DIN Alternate', 'Arial', sans-serif;
+  line-height: 1.1;
+  letter-spacing: 1rpx;
+}
+
+.summary-badge {
+  width: 88rpx;
+  height: 88rpx;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1rpx solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.summary-badge-icon {
+  font-size: 44rpx;
 }
 
 /* 筛选类型 */
+.filter-bar {
+  background: #f5f6fa;
+  padding: 16rpx 24rpx 4rpx;
+}
+
 .type-filter {
-  background: #fff;
-  padding: 16rpx 12rpx;
-  border-bottom: 1rpx solid #f0f0f0;
-  display: flex;
-  gap: 8rpx;
   white-space: nowrap;
+  display: flex;
 }
 
 .filter-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10rpx 20rpx;
-  background: #f0f0f0;
-  border-radius: 24rpx;
+  padding: 12rpx 26rpx;
+  background: #fff;
+  border-radius: 28rpx;
   font-size: 24rpx;
   color: #666;
   font-weight: 600;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
   flex-shrink: 0;
+  margin-right: 12rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .filter-item.active {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.32);
 }
 
 /* 空状态 */
@@ -347,61 +438,76 @@ export default {
 .details-scroll {
   flex: 1;
   height: 0;
-  padding: 16rpx 12rpx 24rpx 12rpx;
+  padding: 12rpx 24rpx 24rpx;
+  box-sizing: border-box;
 }
 
-/* 明细项 */
-.detail-item {
+/* 列表卡片容器：同一卡片内用分隔线分组 */
+.list-card {
   background: #fff;
-  border-radius: 16rpx;
-  padding: 16rpx 20rpx;
-  margin-bottom: 12rpx;
+  border-radius: 20rpx;
+  padding: 0 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.detail-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  padding: 24rpx 0;
 }
 
-.detail-item:active {
-  transform: translateY(2rpx);
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.12);
+.detail-item.divided {
+  border-top: 1rpx solid #f2f3f7;
 }
 
 .item-left {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 20rpx;
   flex: 1;
+  min-width: 0;
 }
 
 .item-icon {
-  width: 48rpx;
-  height: 48rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12rpx;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
+  font-size: 32rpx;
   flex-shrink: 0;
+  background: #eef1fd;
+}
+
+.item-icon.gain {
+  background: #e8f7e9;
+}
+
+.item-icon.loss {
+  background: #fff1ec;
 }
 
 .item-info {
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 8rpx;
+  min-width: 0;
 }
 
 .item-type {
   font-size: 28rpx;
-  color: #333;
+  color: #2b2f3a;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .item-time {
   font-size: 22rpx;
-  color: #999;
+  color: #a5a8b3;
   font-weight: 400;
 }
 
@@ -409,27 +515,28 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6rpx;
+  gap: 8rpx;
+  flex-shrink: 0;
 }
 
 .item-change {
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 800;
-  font-family: 'Arial', 'Courier New', monospace;
+  font-family: 'DIN Alternate', 'Arial', sans-serif;
   letter-spacing: 1rpx;
 }
 
 .item-change.gain {
-  color: #52c41a;
+  color: #3fb564;
 }
 
 .item-change.loss {
-  color: #ff6b6b;
+  color: #ff6b5b;
 }
 
 .item-after {
   font-size: 20rpx;
-  color: #999;
+  color: #a5a8b3;
   font-weight: 500;
 }
 
@@ -440,9 +547,16 @@ export default {
   justify-content: center;
   align-items: center;
   padding: 24rpx;
-  color: #999;
+  color: #a5a8b3;
   font-size: 24rpx;
   font-weight: 500;
+}
+
+.end-line {
+  width: 48rpx;
+  height: 1rpx;
+  background: #dcdfe8;
+  margin: 0 16rpx;
 }
 
 .bottom-placeholder {

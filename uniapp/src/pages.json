@@ -134,6 +134,12 @@
       }
     },
     {
+      "path": "pages/friend-revival/index",
+      "style": {
+        "navigationBarTitleText": "老友回归"
+      }
+    },
+    {
       "path": "pages/topic-detail/index",
       "style": {
         "navigationBarTitleText": "专题详情"

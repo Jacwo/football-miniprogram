@@ -16,17 +16,6 @@
     <!-- 主内容 -->
     <view v-else class="main-content">
       <scroll-view class="content-scroll" scroll-y enhanced :show-scrollbar="false">
-        <!-- 拼团奖励内容列表 -->
-        <view v-if="group.contents && group.contents.length > 0" class="reward-list-card">
-          <view class="reward-list-header">
-            <text class="reward-list-title">🎁 拼团成功即可获得</text>
-          </view>
-          <view v-for="(content, i) in group.contents" :key="i" class="reward-item">
-            <view class="reward-item-icon">📄</view>
-            <text class="reward-item-name">{{ content }}</text>
-          </view>
-        </view>
-
         <!-- 核心拼团卡片 -->
         <view class="group-core-card">
           <!-- 倒计时 -->
@@ -86,10 +75,10 @@
               :loading="joining"
               @tap="onJoinGroup"
             >
-              <text>{{ joining ? '加入中...' : '邀请好友来拼团' }}</text>
+              <text>{{ joining ? '加入中...' : '加入拼团' }}</text>
             </button>
             <button
-              v-else-if="isLeader && isCompleted && group.rewardDistributed === 0"
+              v-else-if="isLeader && isCompleted && group.rewardDistributed !== 1"
               class="btn-primary"
               :loading="claiming"
               @tap="onClaimReward"
@@ -148,26 +137,6 @@
           <view class="rule-text">· 已参团用户三天内不可再次参团</view>
         </view>
 
-        <!-- 大家都在领 -->
-        <view v-if="hotGroups && hotGroups.length > 0" class="hot-section">
-          <view class="hot-header">
-            <view class="hot-deco left"></view>
-            <text class="hot-title">大家都在领</text>
-            <view class="hot-deco right"></view>
-          </view>
-          <view class="hot-tabs">
-            <view
-              v-for="(tab, i) in hotGroups"
-              :key="i"
-              class="hot-tab"
-              :class="{ active: hotActiveIndex === i }"
-              @tap="hotActiveIndex = i"
-            >
-              {{ tab.name }}
-            </view>
-          </view>
-        </view>
-
         <view class="bottom-safe"></view>
       </scroll-view>
     </view>
@@ -176,7 +145,7 @@
 
 <script>
 import { ref, onUnmounted } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow, onShareAppMessage } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import * as groupbuyApi from '@/api/groupbuy'
 
@@ -197,11 +166,16 @@ export default {
     const isCompleted = ref(false)
     const isExpired = ref(false)
     const slotList = ref([])
-    const hotGroups = ref([])
-    const hotActiveIndex = ref(0)
     let countdownTimer = null
 
     function pad(n) { return String(n).padStart(2, '0') }
+
+    // iOS 不支持 "yyyy-MM-dd HH:mm:ss" 的 Date 解析，统一转 "/" 再解析
+    function parseTime(t) {
+      if (t == null) return NaN
+      if (typeof t === 'number') return t < 10000000000 ? t * 1000 : t
+      return new Date(String(t).replace(/-/g, '/').replace('T', ' ')).getTime()
+    }
 
     function startCountdown() {
       if (countdownTimer) clearInterval(countdownTimer)
@@ -210,10 +184,8 @@ export default {
         if (!group.value || !group.value.expireTime) return
         try {
           const now = Date.now()
-          let expireTime = typeof group.value.expireTime === 'number'
-            ? group.value.expireTime
-            : new Date(group.value.expireTime).getTime()
-          if (expireTime < 10000000000) expireTime *= 1000
+          const expireTime = parseTime(group.value.expireTime)
+          if (isNaN(expireTime)) return
 
           const remaining = expireTime - now
           if (remaining <= 0) {
@@ -249,20 +221,24 @@ export default {
         const userInfo = userStore.getUserInfo
         const leader = detail.leaderId === (userInfo && userInfo.id)
         let joined = leader
+
         if (!joined && detail.members && Array.isArray(detail.members)) {
           joined = detail.members.some(m => m.userId === (userInfo && userInfo.id))
         }
 
         const joinable = detail.currentSize < detail.groupSize && detail.status === 0 && !joined
+
+        // 检查拼团是否已完成
         const completed = detail.currentSize >= detail.groupSize
 
+        // 检测团是否已过期：失败(2)或超时算过期；成功(1)不算过期
         let expired = false
-        if (detail.expireTime) {
-          let expTime = typeof detail.expireTime === 'number' ? detail.expireTime : new Date(detail.expireTime).getTime()
-          if (expTime < 10000000000) expTime *= 1000
-          expired = Date.now() >= expTime
+        if (detail.status === 2) {
+          expired = true
+        } else if (!completed && detail.expireTime) {
+          const expTime = parseTime(detail.expireTime)
+          if (!isNaN(expTime)) expired = Date.now() >= expTime
         }
-        if (detail.status !== undefined && detail.status !== 0) expired = true
 
         group.value = detail
         isLeader.value = leader
@@ -276,7 +252,6 @@ export default {
         loading.value = false
 
         startCountdown()
-        loadHotGroups()
       } catch (e) {
         console.error('加载拼团详情失败:', e)
         loading.value = false
@@ -322,16 +297,6 @@ export default {
       }
     }
 
-    async function loadHotGroups() {
-      try {
-        const result = await groupbuyApi.getHotGroups()
-        if (result && result.data && Array.isArray(result.data)) {
-          hotGroups.value = result.data
-          hotActiveIndex.value = 0
-        }
-      } catch (e) { /* 静默 */ }
-    }
-
     function onRetry() {
       if (groupId.value) loadGroupDetail(groupId.value)
     }
@@ -341,6 +306,16 @@ export default {
       if (!id) { loading.value = false; error.value = '参数错误'; return }
       groupId.value = id
       loadGroupDetail(id)
+    })
+
+    onShareAppMessage(() => {
+      if (!group.value) {
+        return { title: '拼团得积分', path: '/pages/activity/index' }
+      }
+      return {
+        title: `快来加入${group.value.leaderName}的${group.value.groupSize}人拼团，完成可获得${group.value.groupSize}积分！`,
+        path: `/pages/groupbuy-detail/index?id=${group.value.id}`
+      }
     })
 
     onShow(() => {
@@ -354,7 +329,7 @@ export default {
     return {
       group, loading, error, joining, claiming,
       isLeader, isJoined, canJoin, remainingTime, countdownParts,
-      isCompleted, isExpired, slotList, hotGroups, hotActiveIndex,
+      isCompleted, isExpired, slotList,
       onJoinGroup, onClaimReward, onRetry
     }
   }
