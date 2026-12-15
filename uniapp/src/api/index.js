@@ -52,7 +52,7 @@ function request(options) {
         const { statusCode, data: responseData } = res
 
         if (statusCode >= 200 && statusCode < 300) {
-          if (responseData.code === 0) {
+          if (responseData.code === 0 || responseData.code === 200) {
             resolve(responseData.data)
           } else if (responseData.code === 401) {
             handleUnauthorized()

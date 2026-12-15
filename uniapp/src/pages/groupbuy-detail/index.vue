@@ -78,7 +78,7 @@
               <text>{{ joining ? '加入中...' : '加入拼团' }}</text>
             </button>
             <button
-              v-else-if="isLeader && isCompleted && group.rewardDistributed !== 1"
+              v-else-if="isLeader && isCompleted && group.rewardDistributed !== 1 && !claimed"
               class="btn-primary"
               :loading="claiming"
               @tap="onClaimReward"
@@ -87,7 +87,7 @@
             </button>
             <view v-else-if="isJoined && !isLeader" class="btn-disabled"><text>已加入</text></view>
             <view v-else-if="!canJoin && !isCompleted && !isJoined && !isLeader" class="btn-disabled"><text>人数已满</text></view>
-            <view v-else-if="isCompleted && group.rewardDistributed === 1" class="btn-disabled"><text>已完成</text></view>
+            <view v-else-if="isCompleted && (group.rewardDistributed === 1 || claimed)" class="btn-disabled"><text>已领取</text></view>
             <view v-else-if="isLeader && !isCompleted" class="btn-disabled"><text>等待加入</text></view>
             <view v-if="isExpired || remainingTime === '已过期'" class="btn-disabled"><text>已过期</text></view>
           </view>
@@ -158,6 +158,7 @@ export default {
     const error = ref(null)
     const joining = ref(false)
     const claiming = ref(false)
+    const claimed = ref(false)
     const isLeader = ref(false)
     const isJoined = ref(false)
     const canJoin = ref(false)
@@ -259,10 +260,21 @@ export default {
       }
     }
 
+    function goLogin() {
+      uni.showModal({
+        title: '未登录',
+        content: '请先登录后再操作',
+        confirmText: '去登录',
+        success: (res) => {
+          if (res.confirm) uni.navigateTo({ url: '/pages/login/login' })
+        }
+      })
+    }
+
     async function onJoinGroup() {
       if (joining.value || !canJoin.value) return
       const userInfo = userStore.getUserInfo
-      if (!userInfo) { uni.showToast({ title: '请先登录', icon: 'none' }); return }
+      if (!userInfo || !userInfo.id) { goLogin(); return }
       joining.value = true
       try {
         uni.showLoading({ title: '加入中...' })
@@ -281,12 +293,13 @@ export default {
     async function onClaimReward() {
       if (claiming.value || !isLeader.value || !isCompleted.value) return
       const userInfo = userStore.getUserInfo
-      if (!userInfo) { uni.showToast({ title: '请先登录', icon: 'none' }); return }
+      if (!userInfo || !userInfo.id) { goLogin(); return }
       claiming.value = true
       try {
         uni.showLoading({ title: '领取中...' })
         await groupbuyApi.claimReward(group.value.id, userInfo.id)
         uni.hideLoading()
+        claimed.value = true
         uni.showToast({ title: `成功领取${group.value.groupSize}积分`, icon: 'success', duration: 2000 })
         setTimeout(() => loadGroupDetail(group.value.id), 2000)
       } catch (e) {
@@ -327,7 +340,7 @@ export default {
     })
 
     return {
-      group, loading, error, joining, claiming,
+      group, loading, error, joining, claiming, claimed,
       isLeader, isJoined, canJoin, remainingTime, countdownParts,
       isCompleted, isExpired, slotList,
       onJoinGroup, onClaimReward, onRetry

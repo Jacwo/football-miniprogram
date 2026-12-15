@@ -15,16 +15,16 @@ Component({
         selectedIconPath: '/static/tabbar/match-active.png'
       },
       {
-        pagePath: '/pages/calculator-hall/index',
-        text: '大厅',
-        iconPath: '/static/tabbar/hall.png',
-        selectedIconPath: '/static/tabbar/hall-active.png'
-      },
-      {
         pagePath: '/pages/match-result/index',
         text: '赛果',
         iconPath: '/static/tabbar/result.png',
         selectedIconPath: '/static/tabbar/result-active.png'
+      },
+      {
+        pagePath: '/pages/calculator-hall/index',
+        text: '大厅',
+        iconPath: '/static/tabbar/hall.png',
+        selectedIconPath: '/static/tabbar/hall-active.png'
       },
       {
         key: 'history',

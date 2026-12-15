@@ -49,6 +49,10 @@
             <text class="match-count">{{ group.matches.length }}场</text>
           </view>
           <view class="weekday-right">
+            <view v-if="groupIndex === 0" class="wheel-btn" @tap.stop="onOpenWheel">
+              <text class="wheel-btn-icon">🎡</text>
+              <text class="wheel-btn-text">随机一下</text>
+            </view>
             <text class="toggle-icon" :class="{ collapsed: collapsedGroups[groupIndex] }"></text>
           </view>
         </view>
@@ -83,6 +87,9 @@
 
     <!-- 底部安全区域 -->
     <view class="safe-area-bottom"></view>
+
+    <!-- 胜平负转盘 -->
+    <spf-wheel :show="wheelShow" @close="wheelShow = false" />
   </view>
 </template>
 
@@ -96,9 +103,10 @@ import * as userApi from '@/api/user'
 import * as systemApi from '@/api/system'
 import MatchCard from '@/components/MatchCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import SPFWheel from '@/components/SPFWheel.vue'
 
 export default {
-  components: { MatchCard, EmptyState },
+  components: { MatchCard, EmptyState, 'spf-wheel': SPFWheel },
   setup() {
     const userStore = useUserStore()
     const leagueColor = useLeagueColorStore()
@@ -112,6 +120,7 @@ export default {
     const announcements = ref([])
     const calculatorX = ref(500)
     const calculatorY = ref(120)
+    const wheelShow = ref(false)
 
     onLoad(() => {
       checkFeatures()
@@ -185,6 +194,10 @@ export default {
           matchTime: item.matchTime,
           fullMatchTime: `${item.matchDate} ${item.matchTime}`,
           isSingleMatch: item.isSingleMatch,
+          hotness: item.hotness || null,
+          homeWinRatio: item.homeWinRatio || null,
+          drawRatio: item.drawRatio || null,
+          awayWinRatio: item.awayWinRatio || null,
           odds: { home: item.homeWin, draw: item.draw, away: item.awayWin, hhome: item.hhomeWin, haway: item.hawayWin, hdraw: item.hdraw, goalLine: item.goalLine }
         }))
 
@@ -341,11 +354,15 @@ export default {
       // 记录移动事件
     }
 
+    function onOpenWheel() {
+      wheelShow.value = true
+    }
+
     return {
       matches, groupedMatches, loading, error, collapsedGroups,
-      showCalculator, announcements, calculatorX, calculatorY,
+      showCalculator, announcements, calculatorX, calculatorY, wheelShow,
       loadMatches, onToggleGroup, onMatchTap, onAnalyze,
-      onCalculator, onCalculatorMove
+      onCalculator, onCalculatorMove, onOpenWheel
     }
   }
 }
@@ -540,7 +557,34 @@ export default {
 .weekday-right {
   display: flex;
   align-items: center;
-  gap: 36rpx;
+  gap: 24rpx;
+}
+
+/* 转盘按钮 */
+.wheel-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 18rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 28rpx;
+}
+
+.wheel-btn:active {
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0.95);
+}
+
+.wheel-btn-icon {
+  font-size: 28rpx;
+  line-height: 1;
+}
+
+.wheel-btn-text {
+  font-size: 22rpx;
+  color: #fff;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .toggle-icon {

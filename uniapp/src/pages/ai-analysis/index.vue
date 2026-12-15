@@ -12,7 +12,7 @@
       </view>
     </view>
 
-    <!-- 视图切换 + 操作栏 -->
+    <!-- 视图切换 -->
     <view class="action-bar">
       <view class="view-tabs">
         <view :class="['view-tab', { active: viewMode === 'ai' }]" @tap="switchView('ai')">
@@ -21,16 +21,11 @@
         <view :class="['view-tab', { active: viewMode === 'trend' }]" @tap="switchView('trend')">
           <text>趋势分析</text>
         </view>
-      </view>
-      <view class="action-right">
-        <view v-if="viewMode === 'ai' && !streaming && analysisResult" class="action-btn" @tap="onCopy">
-          <text>复制</text>
+        <view :class="['view-tab', { active: viewMode === 'numstats' }]" @tap="switchView('numstats')">
+          <text>同号分析</text>
         </view>
-        <button v-if="viewMode === 'ai' && !streaming && analysisResult" class="action-btn" open-type="share">
-          <text>分享</text>
-        </button>
-        <view v-if="viewMode === 'ai' && isAdmin && !streaming && analysisResult" class="action-btn delete-btn" @tap="onDelete">
-          <text>删除</text>
+        <view :class="['view-tab', { active: viewMode === 'upset' }]" @tap="switchView('upset')">
+          <text>高倍分析</text>
         </view>
       </view>
     </view>
@@ -57,9 +52,32 @@
 
       <!-- 分析结果 -->
       <view v-else-if="analysisResult || streaming" class="result-wrapper">
+        <!-- AI 生成醒目标记 -->
+        <view class="ai-badge">
+          <view class="ai-badge-glow"></view>
+          <view class="ai-badge-icon">✦</view>
+          <view class="ai-badge-body">
+            <text class="ai-badge-title">AI 智能分析</text>
+            <text class="ai-badge-sub">本内容由人工智能生成，仅供参考，不构成投注建议</text>
+          </view>
+        </view>
+
         <view v-if="generateTime && !streaming" class="gen-time-bar">
-          <view class="gen-time-dot"></view>
-          <text class="gen-time">生成时间 {{ generateTime }}</text>
+          <view class="gen-time-left">
+            <view class="gen-time-dot"></view>
+            <text class="gen-time">生成时间 {{ generateTime }}</text>
+          </view>
+          <view class="action-right">
+            <view v-if="analysisResult" class="action-btn" @tap="onCopy">
+              <text>复制</text>
+            </view>
+            <button v-if="analysisResult" class="action-btn" open-type="share">
+              <text>分享</text>
+            </button>
+            <view v-if="isAdmin && analysisResult" class="action-btn delete-btn" @tap="onDelete">
+              <text>删除</text>
+            </view>
+          </view>
         </view>
 
         <!-- 流式传输状态提示 -->
@@ -93,11 +111,6 @@
           />
         </view>
 
-        <!-- AI 生成免责声明 -->
-        <view class="ai-disclaimer">
-          <text>本内容由人工智能（AI）自动生成，仅供参考，不构成任何投注建议</text>
-        </view>
-
         <view class="safe-bottom"></view>
       </view>
     </view>
@@ -107,11 +120,23 @@
       <odds-trend-panel v-if="matchId" :match-id="matchId" />
       <view v-else class="empty-tip"><text>缺少比赛 ID</text></view>
     </view>
+
+    <!-- 编号统计 -->
+    <view v-if="viewMode === 'numstats'" class="trend-panel-wrap">
+      <match-num-stats v-if="matchNumStr" :match-num-str="matchNumStr" />
+      <view v-else class="empty-tip"><text>暂无比赛编号，无法查询统计</text></view>
+    </view>
+
+    <!-- 高倍/翻车统计 -->
+    <view v-if="viewMode === 'upset'" class="trend-panel-wrap">
+      <upset-stats-panel v-if="matchId" :match-id="matchId" />
+      <view v-else class="empty-tip"><text>缺少比赛 ID</text></view>
+    </view>
   </view>
 </template>
 
 <script>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { post } from '@/api/index'
 import * as analysisApi from '@/api/analysis'
@@ -119,13 +144,15 @@ import * as matchApi from '@/api/match'
 import MarkdownViewer from '@/components/MarkdownViewer.vue'
 import TypingText from '@/components/TypingText.vue'
 import OddsTrendPanel from '@/components/OddsTrendPanel.vue'
+import MatchNumStats from '@/components/MatchNumStats.vue'
+import UpsetStatsPanel from '@/components/UpsetStatsPanel.vue'
 
 const getStorageSync = (key) => {
   try { return uni.getStorageSync(key) } catch (e) { return null }
 }
 
 export default {
-  components: { MarkdownViewer, TypingText, OddsTrendPanel },
+  components: { MarkdownViewer, TypingText, OddsTrendPanel, MatchNumStats, UpsetStatsPanel },
   setup() {
     const matchInfo = ref(null)
     const matchId = ref(null)
@@ -136,6 +163,9 @@ export default {
     const generateTime = ref('')
     const isAdmin = ref(false)
     const viewMode = ref('ai')
+
+    // 比赛编号（如"周五001"），用于编号统计查询
+    const matchNumStr = computed(() => matchInfo.value?.matchNumStr || '')
 
     onLoad((options) => {
       if (options?.matchId) {
@@ -174,6 +204,7 @@ export default {
             league: res.leagueAbbName || res.league || '',
             homeTeam: res.homeTeamAbbName || res.homeTeam || '',
             awayTeam: res.awayTeamAbbName || res.awayTeam || '',
+            matchNumStr: res.matchNumStr || '',
           }
         }
       } catch (e) {
@@ -277,7 +308,7 @@ export default {
 
     return {
       matchInfo, matchId, loading, error, streaming, analysisResult,
-      generateTime, isAdmin, viewMode,
+      generateTime, isAdmin, viewMode, matchNumStr,
       onRetry, onCopy, onDelete, onTypingComplete, refreshAdminState, switchView,
     }
   },
@@ -402,15 +433,21 @@ export default {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* 生成时间栏：浅底胶囊 */
+/* 生成时间栏：左侧时间 + 右侧操作按钮 */
 .gen-time-bar {
   display: flex;
   align-items: center;
-  gap: 10rpx;
+  justify-content: space-between;
   margin: 20rpx 32rpx 0;
-  padding: 10rpx 22rpx;
+  padding: 10rpx 12rpx 10rpx 22rpx;
   background: #f5f7fb;
   border-radius: 10rpx;
+}
+.gen-time-left {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
 }
 .gen-time-dot {
   width: 10rpx;
@@ -423,15 +460,64 @@ export default {
   font-size: 22rpx;
   color: #6b7280;
   letter-spacing: 1rpx;
+  white-space: nowrap;
 }
 
-/* AI 生成免责声明（纯文字） */
-.ai-disclaimer {
-  margin: 20rpx 32rpx 0;
-  text-align: center;
-  font-size: 20rpx;
-  color: #bbb;
-  line-height: 1.6;
+/* AI 生成醒目标记 */
+.ai-badge {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin: 24rpx 24rpx 0;
+  padding: 24rpx 28rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(120deg, #5b6ef5 0%, #7c4dff 50%, #a044ea 100%);
+  box-shadow: 0 10rpx 28rpx rgba(108, 76, 230, 0.35);
+}
+.ai-badge-glow {
+  position: absolute;
+  top: -60rpx;
+  right: -40rpx;
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+.ai-badge-icon {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2rpx solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+  color: #fff;
+  text-shadow: 0 0 16rpx rgba(255, 255, 255, 0.9);
+}
+.ai-badge-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+.ai-badge-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2rpx;
+}
+.ai-badge-sub {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.5;
 }
 
 /* 流式传输状态栏 */
@@ -467,26 +553,26 @@ export default {
   font-weight: 500;
 }
 
-/* 操作栏 */
+/* 操作栏（仅 Tab） */
 .action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20rpx 24rpx;
-  gap: 16rpx;
+  padding: 20rpx 24rpx 4rpx;
 }
 
-/* 视图切换 tabs */
+/* 视图切换 tabs：整行等宽 */
 .view-tabs {
   display: flex;
   background: #fff;
   border-radius: 28rpx;
-  padding: 4rpx;
+  padding: 6rpx;
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
 }
 
 .view-tab {
-  padding: 10rpx 26rpx;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14rpx 0;
   border-radius: 24rpx;
   font-size: 26rpx;
   color: #666;
@@ -504,17 +590,19 @@ export default {
   display: flex;
   align-items: center;
   gap: 16rpx;
+  flex-shrink: 0;
 }
 
 .action-btn {
   background: #fff;
-  padding: 12rpx 28rpx;
-  border-radius: 24rpx;
-  font-size: 26rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 22rpx;
+  font-size: 24rpx;
   color: #666;
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
   border: none;
   line-height: 1.4;
+  flex-shrink: 0;
 }
 .action-btn::after { display: none; }
 .action-btn:active { opacity: 0.8; }

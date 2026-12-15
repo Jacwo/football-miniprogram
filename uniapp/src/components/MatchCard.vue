@@ -118,6 +118,29 @@
       </view>
     </view>
 
+    <!-- 必发交易数据 -->
+    <view v-if="betfairVisible" class="betfair-section">
+      <view class="betfair-header">
+        <view class="betfair-title-wrap">
+          <text class="betfair-title">热度</text>
+          <view v-if="match.hotness" class="betfair-hotness" :class="hotnessLevel">
+            <view class="flame-icon"></view>
+            <text class="hotness-num">{{ match.hotness }}</text>
+          </view>
+        </view>
+        <view v-if="betfairRatios" class="betfair-legend">
+          <text class="legend-item home">主胜 {{ match.homeWinRatio || '-' }}</text>
+          <text class="legend-item draw">平局 {{ match.drawRatio || '-' }}</text>
+          <text class="legend-item away">客胜 {{ match.awayWinRatio || '-' }}</text>
+        </view>
+      </view>
+      <view v-if="betfairRatios" class="betfair-bar">
+        <view class="bar-segment home" :style="{ width: betfairRatios.home.pct + '%' }"></view>
+        <view class="bar-segment draw" :style="{ width: betfairRatios.draw.pct + '%' }"></view>
+        <view class="bar-segment away" :style="{ width: betfairRatios.away.pct + '%' }"></view>
+      </view>
+    </view>
+
     <!-- AI分析 + 欧赔 (4列) - 已完成比赛不显示 -->
     <view v-if="!isFinished" class="odds-row">
       <view
@@ -232,6 +255,42 @@ export default {
       return String(raw).startsWith('#') ? raw.substring(1) : raw
     })
 
+    // 必发交易比例（解析为数值并归一化，用于分段条宽度）
+    const betfairRatios = computed(() => {
+      const m = props.match || {}
+      const parse = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n }
+      const home = parse(m.homeWinRatio)
+      const draw = parse(m.drawRatio)
+      const away = parse(m.awayWinRatio)
+      const total = home + draw + away
+      if (total <= 0) return null
+      return {
+        home: { pct: (home / total) * 100 },
+        draw: { pct: (draw / total) * 100 },
+        away: { pct: (away / total) * 100 }
+      }
+    })
+
+    const betfairVisible = computed(() => {
+      const m = props.match || {}
+      return !!(m.hotness || m.homeWinRatio || m.drawRatio || m.awayWinRatio)
+    })
+
+    // 热度分档：解析"12.3万"等格式，阈值 10万 / 30万 / 50万 / 100万
+    const hotnessLevel = computed(() => {
+      const raw = String(props.match?.hotness || '').trim()
+      const m = raw.match(/([\d.]+)\s*(万|亿)?/)
+      if (!m) return 'low'
+      let v = parseFloat(m[1]) || 0
+      if (m[2] === '万') v *= 1e4
+      if (m[2] === '亿') v *= 1e8
+      if (v >= 1000000) return 'max'
+      if (v >= 500000) return 'super'
+      if (v >= 300000) return 'high'
+      if (v >= 100000) return 'mid'
+      return 'low'
+    })
+
     function trendClass(trend) {
       if (trend === '上升') return 'up'
       if (trend === '下降') return 'down'
@@ -316,7 +375,7 @@ export default {
 
     return {
       showTip, formattedTime, statusInfo, isVip, isUnlocked, isFinished,
-      leagueColorNormalized,
+      leagueColorNormalized, betfairRatios, betfairVisible, hotnessLevel,
       trendClass, trendIcon, onToggleTip, onTap, onAnalyze,
       formatOdds: (v) => formatOdds(v),
       formatGoalLine: (v) => formatGoalLine(v)
@@ -734,6 +793,128 @@ export default {
   line-height: 1;
   z-index: 2;
 }
+
+/* 必发交易数据 */
+.betfair-section {
+  padding: 14rpx 20rpx 16rpx;
+  background: linear-gradient(135deg, #fff8f0 0%, #fffdf9 100%);
+  border-top: 1rpx solid #f5e6d3;
+}
+
+.betfair-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.betfair-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.betfair-title {
+  font-size: 22rpx;
+  color: #c47a1e;
+  font-weight: 600;
+}
+
+/* 热度：渐变火焰 + 分档配色 */
+.betfair-hotness {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.hotness-num {
+  font-size: 22rpx;
+  font-weight: 700;
+  font-family: -apple-system, 'Helvetica Neue', sans-serif;
+}
+
+.betfair-hotness.low .hotness-num { color: #1890ff; }
+.betfair-hotness.mid .hotness-num { color: #e65c00; }
+.betfair-hotness.high .hotness-num { color: #e02020; }
+.betfair-hotness.super .hotness-num { color: #d4380d; }
+.betfair-hotness.max .hotness-num { color: #c41d1d; }
+
+.flame-icon {
+  width: 20rpx;
+  height: 28rpx;
+  /* 默认背景兜底：档位 class 未生效时火焰依然可见 */
+  background: linear-gradient(180deg, #ffc53d 0%, #ff8c00 100%);
+  border-radius: 50% 50% 50% 50% / 75% 75% 35% 35%;
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* 内焰 */
+.flame-icon::after {
+  content: ' ';
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 3rpx;
+  width: 9rpx;
+  height: 12rpx;
+  margin-left: -5rpx;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50% 50% 50% 50% / 75% 75% 35% 35%;
+}
+
+.flame-icon.low {
+  background: linear-gradient(180deg, #69d2ff 0%, #1890ff 100%);
+}
+
+.flame-icon.mid {
+  background: linear-gradient(180deg, #ffc53d 0%, #ff8c00 100%);
+}
+
+.flame-icon.high {
+  background: linear-gradient(180deg, #ff7a45 0%, #e02020 100%);
+}
+
+.flame-icon.super {
+  background: linear-gradient(180deg, #ff4d4f 0%, #a8071a 100%);
+}
+
+.flame-icon.max {
+  background: linear-gradient(180deg, #ffd700 0%, #ff4d4f 45%, #a8071a 100%);
+}
+
+.betfair-legend {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.legend-item {
+  font-size: 20rpx;
+  font-weight: 600;
+  font-family: -apple-system, 'Helvetica Neue', sans-serif;
+}
+
+.legend-item.home { color: #e02020; }
+.legend-item.draw { color: #1890ff; }
+.legend-item.away { color: #52c41a; }
+
+.betfair-bar {
+  display: flex;
+  height: 14rpx;
+  border-radius: 7rpx;
+  overflow: hidden;
+  background: #f0ede8;
+}
+
+.bar-segment {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.bar-segment.home { background: #e02020; }
+.bar-segment.draw { background: #1890ff; }
+.bar-segment.away { background: #52c41a; }
 
 /* 赔率行 - 4列 */
 .odds-row {

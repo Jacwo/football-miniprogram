@@ -16,6 +16,16 @@ export function getMatchDetail(matchId) {
   return get(`/api/match/${matchId}`)
 }
 
+// 球队视角高倍/翻车统计
+export function getUpsetStats(matchId, perspective = 'home', limit = 20) {
+  return get(`/api/match/upset/stats/${matchId}`, { perspective, limit })
+}
+
+// 按比赛编号（如"周五001"）查询近六个月赛果与AI预测统计
+export function getMatchNumStats(matchNumStr) {
+  return get(`/api/match/num/stats/${encodeURIComponent(matchNumStr)}`)
+}
+
 export function getTodayMatches() {
   const today = formatDate(new Date())
   return getMatchList({ date: today })

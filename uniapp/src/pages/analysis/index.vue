@@ -362,17 +362,34 @@
               <view :class="['info-body', !informationUnlocked ? 'masked' : '']">
                 <view class="info-text">{{ informationData }}</view>
                 <view v-if="!informationUnlocked" class="info-mask">
-                  <view class="mask-content">
-                    <text class="mask-icon">🔒</text>
-                    <text class="mask-text">情报内容已隐藏</text>
+                  <view class="lock-card">
+                    <view class="lock-icon-wrap">
+                      <view class="lock-icon-glow"></view>
+                      <text class="lock-icon">🔒</text>
+                    </view>
+                    <text class="lock-title">情报内容已加密</text>
+                    <text class="lock-desc">解锁后即可查看完整比赛情报分析</text>
+
                     <view class="unlock-btn" @tap="onUnlockInformation">
-                      <text class="unlock-btn-text">消耗1积分解锁</text>
+                      <text class="unlock-btn-text">消耗 1 积分解锁</text>
                     </view>
-                    <view class="vip-unlock-tip">
-                      <text>或</text>
-                      <text class="vip-link" @tap="goToVip">开通会员免费查看</text>
+
+                    <view class="unlock-divider">
+                      <view class="divider-line"></view>
+                      <text class="divider-text">或</text>
+                      <view class="divider-line"></view>
                     </view>
-                    <text class="mask-tip">当前积分: {{ userPoints }}</text>
+
+                    <view class="vip-unlock-btn" @tap="goToVip">
+                      <text class="vip-crown">👑</text>
+                      <text class="vip-unlock-text">开通会员，情报免费看</text>
+                      <text class="vip-arrow">›</text>
+                    </view>
+
+                    <view class="points-badge">
+                      <view class="points-dot"></view>
+                      <text class="points-badge-text">当前积分 {{ userPoints }}</text>
+                    </view>
                   </view>
                 </view>
               </view>
@@ -1480,7 +1497,7 @@ export default {
 }
 .info-body.masked {
   overflow: hidden;
-  max-height: 300rpx;
+  height: 660rpx;
 }
 .info-text {
   font-size: 28rpx;
@@ -1495,69 +1512,159 @@ export default {
 }
 .info-mask {
   position: absolute;
-  top: 80rpx;
+  top: 0;
   left: 0;
   right: 0;
   bottom: 0;
   background: linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.8) 20%,
-    rgba(255, 255, 255, 0.95) 40%,
-    rgba(255, 255, 255, 1) 60%
+    rgba(248, 249, 252, 0.9) 0%,
+    rgba(248, 249, 252, 0.97) 20%,
+    #f8f9fc 45%
   );
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 24rpx;
+  padding: 24rpx;
   z-index: 10;
 }
-.mask-content {
+.lock-card {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12rpx;
+  padding: 36rpx 32rpx 30rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: 0 12rpx 40rpx rgba(60, 70, 120, 0.14);
 }
-.mask-icon {
-  font-size: 48rpx;
-}
-.mask-text {
-  font-size: 26rpx;
-  color: #666;
-}
-.unlock-btn {
-  margin-top: 8rpx;
-  padding: 18rpx 56rpx;
+.lock-icon-wrap {
+  position: relative;
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 40rpx;
-  box-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.4);
-}
-.unlock-btn:active {
-  opacity: 0.9;
-  transform: scale(0.98);
-}
-.unlock-btn-text {
-  font-size: 28rpx;
-  color: #fff;
-  font-weight: 500;
-}
-.mask-tip {
-  font-size: 22rpx;
-  color: #999;
-}
-.vip-unlock-tip {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  margin-top: 8rpx;
+  justify-content: center;
+  margin-bottom: 22rpx;
+  box-shadow: 0 10rpx 26rpx rgba(102, 126, 234, 0.38);
 }
-.vip-unlock-tip text {
+.lock-icon-glow {
+  position: absolute;
+  top: -12rpx;
+  left: -12rpx;
+  right: -12rpx;
+  bottom: -12rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(102, 126, 234, 0.35);
+  animation: lockPulse 2s ease-out infinite;
+}
+@keyframes lockPulse {
+  0% { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+.lock-icon {
+  font-size: 46rpx;
+  line-height: 1;
+}
+.lock-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 8rpx;
+}
+.lock-desc {
   font-size: 24rpx;
   color: #999;
+  text-align: center;
+  line-height: 1.5;
+  margin-bottom: 28rpx;
 }
-.vip-link {
-  color: #ff8c00 !important;
-  font-weight: 500;
+.unlock-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 44rpx;
+  box-shadow: 0 8rpx 22rpx rgba(102, 126, 234, 0.4);
+  transition: transform 0.15s ease;
+}
+.unlock-btn:active {
+  transform: scale(0.97);
+  opacity: 0.92;
+}
+.unlock-btn-text {
+  font-size: 30rpx;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+.unlock-divider {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 20rpx;
+  margin: 26rpx 0 20rpx;
+}
+.divider-line {
+  flex: 1;
+  height: 1rpx;
+  background: #ececf1;
+}
+.divider-text {
+  font-size: 22rpx;
+  color: #bbb;
+}
+.vip-unlock-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  width: 100%;
+  padding: 20rpx 0;
+  border-radius: 44rpx;
+  border: 2rpx solid #ffd98a;
+  background: linear-gradient(135deg, #fffaf0 0%, #fff4e0 100%);
+  transition: transform 0.15s ease;
+}
+.vip-unlock-btn:active {
+  transform: scale(0.97);
+}
+.vip-crown {
+  font-size: 28rpx;
+}
+.vip-unlock-text {
+  font-size: 26rpx;
+  color: #b7791f;
+  font-weight: 600;
+}
+.vip-arrow {
+  font-size: 34rpx;
+  color: #d1a038;
+  line-height: 1;
+  margin-top: -6rpx;
+}
+.points-badge {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 24rpx;
+  padding: 8rpx 22rpx;
+  background: #f5f7fb;
+  border-radius: 22rpx;
+}
+.points-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+}
+.points-badge-text {
+  font-size: 22rpx;
+  color: #8c8c8c;
 }
 
 /* 排名表格 */

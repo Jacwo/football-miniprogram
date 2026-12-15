@@ -219,9 +219,9 @@
         </view>
         <view v-if="selectedSeason" class="standing-section">
           <view class="standing-type-tabs">
-            <view class="type-tab" :class="{ active: standingType === 'total' }" @tap="standingType = 'total'"><text>总积分榜</text></view>
-            <view class="type-tab" :class="{ active: standingType === 'home' }" @tap="standingType = 'home'"><text>主场</text></view>
-            <view class="type-tab" :class="{ active: standingType === 'away' }" @tap="standingType = 'away'"><text>客场</text></view>
+            <view class="type-tab" :class="{ active: standingType === 'total' }" @tap="onStandingTypeChange('total')"><text>总积分榜</text></view>
+            <view class="type-tab" :class="{ active: standingType === 'home' }" @tap="onStandingTypeChange('home')"><text>主场</text></view>
+            <view class="type-tab" :class="{ active: standingType === 'away' }" @tap="onStandingTypeChange('away')"><text>客场</text></view>
           </view>
           <view v-if="standingsLoading" class="standing-loading">
             <view class="mini-spinner"></view><text>加载排名...</text>
@@ -280,7 +280,7 @@
 </template>
 
 <script>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import * as matchApi from '@/api/match'
 import * as userApi from '@/api/user'
@@ -328,9 +328,14 @@ export default {
     const seasons = ref([])
     const seasonsLoading = ref(false)
     const selectedSeason = ref(null)
-    const standings = ref([])
+    const allStandings = ref([])
     const standingsLoading = ref(false)
     const standingType = ref('total')
+
+    // 按总/主/客区分显示：总榜取 total，主场取 home，客场取 away
+    const standings = computed(() => (allStandings.value || [])
+      .filter(item => item.tableType === standingType.value)
+      .sort((a, b) => (a.ranking || 999) - (b.ranking || 999)))
 
     const showMedalPopup = ref(false)
     const currentMedal = ref({})
@@ -486,15 +491,25 @@ export default {
       } catch (e) {} finally { seasonsLoading.value = false }
     }
 
-    async function onSelectSeason(season) {
+    function onSelectSeason(season) {
       selectedSeason.value = season
+      loadStandings()
+    }
+
+    function onStandingTypeChange(type) {
+      standingType.value = type
+    }
+
+    async function loadStandings() {
+      if (!selectedLeague.value || !selectedSeason.value) return
       standingsLoading.value = true
-      standings.value = []
+      allStandings.value = []
       try {
-        const standingsList = await leagueApi.getStanding(selectedLeague.value.id, season.seasonId || season.id).catch(() => [])
-        const allStandings = (standingsList || []).filter(item => item.status === 1)
-        standings.value = allStandings.filter(item => item.tableType === standingType.value)
-          .sort((a, b) => (a.ranking || 999) - (b.ranking || 999))
+        const list = await leagueApi.getStanding(
+          selectedLeague.value.id,
+          selectedSeason.value.id
+        ).catch(() => [])
+        allStandings.value = (list || []).filter(item => item.status === 1)
       } catch (e) {} finally { standingsLoading.value = false }
     }
 
@@ -564,7 +579,7 @@ export default {
       selectedLeague, seasons, seasonsLoading, selectedSeason, standings, standingsLoading, standingType,
       showMedalPopup, currentMedal,
       getStatusClass, getBadgeClass, getStatusIcon,
-      loadData, loadLeagues, onSelectLeague, onSelectSeason, onRecordTap, onRankUserTap,
+      loadData, loadLeagues, onSelectLeague, onSelectSeason, onStandingTypeChange, onRecordTap, onRankUserTap,
       onMedalTap, onRetry, onTabChange
     }
   }
